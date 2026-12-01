@@ -74,6 +74,12 @@ class expAppStoreApply
         $this->say( 'Installed before: ' . ( $before ? $before['version'] : 'nothing' ) );
 
         $ok = $spec['method'] === 'git' ? $this->viaGit( $spec ) : $this->viaComposer( $spec );
+        if ( $ok && $spec['method'] === 'git' )
+        {
+            // the clone's own composer.json may name another package (an upstream fork): remember whose it is
+            expAppStoreLibrary::rememberGitPackage( $spec['extension'], $spec['package'] );
+            $record['extension'] = $spec['extension'];
+        }
         if ( $ok )
         {
             $after = $this->installed( $spec['package'], $spec['extension'] );
@@ -201,6 +207,10 @@ class expAppStoreApply
             {
                 $result = GitManagerWorkingCopy::rollback( $of, $this->out );
                 $ok = $result['ok'];
+                if ( $ok && isset( $result['record']['kind'] ) && $result['record']['kind'] === 'clone' )
+                {
+                    expAppStoreLibrary::rememberGitPackage( basename( $result['record']['path'] ), null );
+                }
                 if ( !$ok )
                 {
                     $this->say( 'FAIL ' . $result['error'] );

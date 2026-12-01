@@ -33,6 +33,7 @@ class LibraryAndUpdatesTest extends PHPUnit\Framework\TestCase
             array( 'name' => 'acme/shield', 'install-path' => '../../extension/shield' ),
             array( 'name' => 'acme/lib', 'install-path' => '../acme/lib' ),
         ) ) ) );
+        mkdir( $this->root . '/extension/old.rolled-back-20261201-000000-abcdef12', 0775, true );
         file_put_contents( $this->root . '/extension/handmade/ezinfo.php', "<?php\nclass handmadeInfo { static function info() { return array( 'Version' => \"3.2.1\" ); } }\n" );
         $sha = str_repeat( 'a', 40 );
         file_put_contents( $this->root . '/extension/fromgit/.git/HEAD', $sha . "\n" );
@@ -67,6 +68,11 @@ class LibraryAndUpdatesTest extends PHPUnit\Framework\TestCase
         $this->assertSame( 'files', $rows['extension:handmade']['method'] );
         $this->assertSame( '3.2.1', $rows['extension:handmade']['version'] );
         $this->assertFalse( $rows['extension:handmade']['active'] );
+
+        // a clone the App Store installed is the package it installed, whatever its composer.json says
+        $mapped = new expAppStoreLibrary( $this->root, array(), array( 'fromgit' => 'acme/fromgit-fork' ) );
+        $this->assertArrayHasKey( 'acme/fromgit-fork', $mapped->rows() );
+        $this->assertArrayNotHasKey( 'acme/fromgit', $mapped->rows() );
 
         $summary = expAppStoreLibrary::summary( $rows );
         $this->assertSame( 5, $summary['total'] );

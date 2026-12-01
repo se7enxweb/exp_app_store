@@ -166,6 +166,7 @@ switch ( $command )
         {
             $appstoreFail( $run );
         }
+        $cli->output( 'Run ' . $run->data['id'] . ': ' . $run->data['label'] . ' on ' . implode( ', ', $run->data['nodes'] ) );
         $ok = $run->execute();
         $cli->output( $run->log() );
         $exit = $ok ? 0 : 1;
