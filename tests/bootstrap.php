@@ -10,7 +10,7 @@
 date_default_timezone_set( 'UTC' );
 $checkout = dirname( __DIR__ );
 foreach ( array( 'expappstore', 'expappstorehttp', 'expappstoresource', 'expappstorepackagistsource', 'expappstorecomposerrepositorysource',
-                 'expappstoregithub', 'expappstoresources', 'expappstorelibrary', 'expappstoreupdates', 'expappstorerun' ) as $file )
+                 'expappstoregithub', 'expappstoresources', 'expappstorelibrary', 'expappstoreupdates', 'expappstorerun', 'expappstoreconstraint' ) as $file )
 {
     require_once $checkout . '/classes/' . $file . '.php';
 }

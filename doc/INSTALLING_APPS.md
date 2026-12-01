@@ -38,7 +38,10 @@ For each node, through the kernel's `expClusterRemote` (ssh with BatchMode, `Ssh
      `composer require <package>:<version> --no-update` and a **guarded** update of that package with its
      dependencies only: a dry run first, and when it would install, update or remove any other installed package
      (vendor/ differs from the lock, a dependency would move) nothing runs, the snapshot goes back and the log names
-     those packages. Never `composer install` or a full `composer update`: every other package stays as it is;
+     those packages. Packages whose locked version no longer satisfies what composer.json already requires (the lock
+     fell behind the root) come along, to the newest version their constraint allows: the run lists them first
+     ("Also brings up to composer.json: ..."), and the local changes policy applies to them too. Never
+     `composer install` or a full `composer update`: every other package stays as it is;
    - **git**: git_manager clones the repository into `extension/<name>` at the release tag, or updates the working
      copy to the tag after the local changes policy (refuse, or `git stash`), and records what was checked out
      before under the run's id. A private repository takes its SSH key or HTTPS token from the secret store

@@ -141,17 +141,28 @@ class expAppStoreApply
             $this->say( 'FAIL composer require --no-update (exit ' . $require['exit'] . ')' );
             return false;
         }
+        // packages whose lock fell behind what composer.json requires already come along, to the newest version their
+        // constraint allows (owner decision): otherwise the targeted update cannot resolve; nothing else may move
+        $list = array( $spec['package'] );
+        foreach ( expAppStoreConstraint::staleLocked( $root ) as $name => $info )
+        {
+            if ( $name !== $spec['package'] )
+            {
+                $list[] = $name;
+                $this->say( 'Also brings up to composer.json: ' . $name . ' ' . $info[0] . ' -> the newest version of ' . $info[1] . ' (the lock is behind composer.json)' );
+            }
+        }
         // local changes matter only in the packages this run changes: the other packages of a live site may be working
         // copies with changes of their own, which the run leaves alone
-        $dry = $manager->run( array( 'update', $spec['package'], '--with-dependencies', '--dry-run', '--no-ansi', '--no-progress' ) );
+        $dry = $manager->run( array_merge( array( 'update' ), $list, array( '--with-dependencies', '--dry-run', '--no-ansi', '--no-progress' ) ) );
         $touched = array_intersect_key( eZUpdateSnapshot::parseOperations( $dry['output'] ), $before );
         if ( !$this->localChangesOf( array_keys( $touched ), $spec ) )
         {
             $this->putBack( $spec['id'] );
             return false;
         }
-        $this->say( '$ composer update ' . $spec['package'] . ' --with-dependencies (a dry run first)' );
-        $result = eZUpdateSnapshot::guardedUpdate( array( $spec['package'] ), array_diff_key( $before, array( $spec['package'] => true ) ), $write );
+        $this->say( '$ composer update ' . implode( ' ', $list ) . ' --with-dependencies (a dry run first)' );
+        $result = eZUpdateSnapshot::guardedUpdate( $list, array_diff_key( $before, array_flip( $list ) ), $write );
         if ( $result['foreign'] )
         {
             $this->putBack( $spec['id'] );
