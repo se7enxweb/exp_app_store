@@ -117,7 +117,24 @@ class expAppStoreApply
             return false;
         }
         // the job printed its output as it ran (eZUpdateJob::runJob in the foreground)
-        return $job->data['exit'] === 0;
+        if ( $job->data['exit'] === 0 )
+        {
+            return true;
+        }
+        // Composer may have finished and a later step failed (the autoloads, a cache): the node must not stay
+        // changed when the run reports it failed, so the snapshot goes back unless ezupdate restored it already
+        $snapshot = eZUpdateSnapshot::fetch( $spec['id'] );
+        if ( $snapshot && empty( $job->data['rolled_back'] )
+             && eZUpdateSnapshot::lockVersions( expAppStore::root() . '/composer.lock' ) !== $snapshot['versions'] )
+        {
+            $this->say( 'The run failed after Composer changed the packages: putting snapshot ' . $spec['id'] . ' back.' );
+            $back = eZUpdateJob::start( 'rollback', array(), 'App Store: put back after a failed run ' . $spec['id'], false, array( 'snapshot' => $spec['id'] ) );
+            if ( !$back instanceof eZUpdateJob || $back->data['exit'] !== 0 )
+            {
+                $this->say( 'FAIL putting the snapshot back failed too; run: php extension/ezupdate/bin/php/ezupdate.php rollback ' . $spec['id'] );
+            }
+        }
+        return false;
     }
 
     protected function viaGit( array $spec )
