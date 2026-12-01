@@ -1,0 +1,60 @@
+# appstore.ini
+
+Copy the settings you change into `settings/override/appstore.ini.append.php`.
+
+## [AppStore]
+
+| Setting | Meaning |
+|---|---|
+| `Mode` | `dynamic`: the pages read the sources and the site. `static`: the offline snapshot of `share/snapshot/` (written by `appstore.php snapshot`), no network. `(mode)/static` or `(mode)/dynamic` in an address overrides it for one page. |
+| `Pages[]` | the pages `appstore/view/<page>` accepts |
+| `PerPage` | apps per page of a search or a category |
+
+## [Cache]
+
+| Setting | Meaning |
+|---|---|
+| `Directory` | where the answers are kept; empty: `<cache directory>/appstore`, which "Clear all" and `ezcache.php --clear-id=appstore` empty |
+| `TTL[search]`, `TTL[vendor]`, `TTL[package]`, `TTL[releases]` | seconds an answer is used before it is asked again. When a source does not answer, the older answer is shown, marked |
+| `Timeout` | seconds one request to a source may take |
+
+## [Sources], [SourceTypes], [Source_<id>]
+
+`SourceList[]` lists the sources in order; each has a `[Source_<id>]` block whose `Type=` picks the class of
+`[SourceTypes] Types[<type>]`. See [SOURCES.md](SOURCES.md).
+
+| `[Source_<id>]` setting | Meaning |
+|---|---|
+| `Type` | `packagist` or `composer` (or a type of your own) |
+| `Name` | shown on the pages |
+| `URL` | the source's address (https only) |
+| `RepoURL` | packagist: the Composer v2 metadata server (`https://repo.packagist.org`) |
+| `Vendors[]` | the vendors whose packages make the catalogue, first one first |
+| `Types[]` | the package types the catalogue lists (empty: every type) |
+| `TokenSecret` | composer: the name of a secret (Setup > Secrets) sent as a bearer token |
+
+## [GitHub]
+
+`API` (default `https://api.github.com`) and `TokenSecret`, the name of a secret holding a GitHub token (more than
+60 requests an hour, private repositories). Never a token itself.
+
+## [Featured], [Categories]
+
+`[Featured] Apps[]`: the banners of Discover. `[Categories] List[<id>]=<label>`, `Keywords[<id>]=<word;word>` (an
+app goes to the category whose words match its name, keywords and description best) and `TypeCategory[<type>]=<id>`
+for the rest.
+
+## [Install]
+
+| Setting | Meaning |
+|---|---|
+| `DefaultMethod` | `composer` or `git` |
+| `Methods[]` | the methods the admin may choose |
+| `LocalChanges` | `refuse` (stop) or `stash` (git stash first); the form can choose per run |
+| `AllNodes` | `enabled`: every host of `settings/cluster.ini`; `disabled`: this installation only |
+| `Deploy` | `enabled`: `exp:velocity deploy` on each node after its step (autoloads, caches, PHP-FPM, Velocity; `--no-velocity` on an `Engine=fpm` host, plus the host's `DeployOptions[]`) |
+| `DeployOptions[]` | more options for that deploy |
+| `LocalEngine` | `fpm` or `velocity`, for the one local node of a site without cluster.ini |
+| `Runner` | `auto` (expqueue when it is active and a worker runs, else within the request), `expqueue` or `sync` |
+| `KeepRuns` | how many runs the history keeps |
+| `KeySecret[<host>]` | the name of a secret with the SSH key or HTTPS token for private repositories on that host |
