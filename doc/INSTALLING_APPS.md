@@ -8,30 +8,21 @@ An admin with `appstore/install` presses **Get**, **Update** or **Roll back** (o
 
 appstore.ini `[Install] Runner`:
 
-- **The runner service** (`service`, chosen by `auto` once it is installed): the request writes the run and a trigger
-  file in `<root>/var/appstore-queue`; the systemd path unit `exp-appstore-runner@<root>.path` starts
-  `exp-appstore-runner@<root>.service`, which runs `appstore.php run-pending` **as root** on this node. It runs each
-  node's steps as that node's `User=` (sudo, as root may) and reaches the other nodes over root's ssh, as
-  `exp:cluster:run` does. The web server's user needs no sudo rights and no ssh keys, and gets none.
-- **The job queue** (`expqueue`): the job type `appstore.run`. Its worker runs as the site user, so this fits a site
-  whose nodes need no other user and no ssh.
+- **The job queue** (`expqueue`): the job type `appstore.run`, run by the queue's worker or its cron part **as the
+  site user**. That user runs the steps of this machine itself and reaches the other nodes with its own ssh key: give
+  it a key, authorise it for the site user on each other node (restricted with `from=` to this node's address), give
+  the site user a real shell there (in Plesk: the subscription's SSH access, `/bin/bash`), and name the hosts in its
+  `~/.ssh/config` as `settings/cluster.ini` `Ssh=` does. Set each node's `User=` to that site user.
 - **Within the request** (`sync`), or on the command line.
+- `auto` (the default): the command line runs it directly; the admin runs it within the request when every node is
+  this machine and needs no other user, else queues it.
 
-With `auto`, a site whose nodes need privileges (a node over ssh, a node with another `User=`) and no runner service
-refuses to start a run from the admin and says so on the app's page, Updates and Information, instead of trying sudo.
+No run uses sudo for the user it runs as, and a web request never tries sudo: a node whose `User=` is another user
+is refused up front, on the app's page, Updates, a run's page and Information, with the reason.
 
-### The runner service
-
-```bash
-cp extension/exp_app_store/share/systemd/exp-appstore-runner@.* /etc/systemd/system/
-I=$(systemd-escape --path "$PWD")
-mkdir -p var/appstore-queue && chown <site user>:<group> var/appstore-queue && chmod 2775 var/appstore-queue
-systemctl edit exp-appstore-runner@$I.service    # [Service] Environment=PHP=/opt/plesk/php/8.5/bin/php
-systemctl daemon-reload && systemctl enable --now exp-appstore-runner@$I.path
-systemctl start exp-appstore-runner@$I.service   # once: writes var/appstore-queue/.service, so auto chooses it
-```
-
-Install it on the node whose `settings/cluster.ini` lists the others (the primary).
+As the site user, the deploy of each node skips the PHP-FPM reload and the Velocity restart (it may not do them):
+files changed in place reach PHP-FPM through OPcache's timestamp check, and a run on a node served by Velocity ends
+with a note that an administrator restarts it (`vcc restart <site>` or `exp:velocity restart`).
 
 ## On every node
 

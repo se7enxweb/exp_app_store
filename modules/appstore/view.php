@@ -13,7 +13,10 @@
 
 require_once __DIR__ . '/../../classes/classes.php';
 // a persistent worker (Velocity) keeps the classes' memos from request to request: each request starts afresh
-expAppStoreHttp::resetMemo();
+if ( method_exists( 'expAppStoreHttp', 'resetMemo' ) ) // a worker started before this version has the older class
+{
+    expAppStoreHttp::resetMemo();
+}
 expAppStoreSources::reset();
 expAppStoreCatalog::reset();
 expAppStore::setMode( null );
@@ -211,7 +214,6 @@ switch ( $page )
             'mode'       => $mode,
             'runner'     => expAppStoreRun::runner(),
             'blocked'    => expAppStoreRun::blockedReason(),
-            'service'    => expAppStoreRun::serviceInstalled() ? expAppStore::readJson( expAppStoreRun::queueDir() . '/.service' ) : null,
             'nodes'      => $nodes,
             'tools'      => array(
                 'ezupdate'    => $extensionInfo( 'ezupdate' ) + array( 'ready' => class_exists( 'eZUpdateSnapshot' ) ),

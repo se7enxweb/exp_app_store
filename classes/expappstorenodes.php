@@ -76,9 +76,9 @@ class expAppStoreNodes
     }
 
     /**
-     * Why this process cannot run a run's steps itself, '' when it can: a node reached over ssh, or a step to run as
-     * another user (sudo), needs the root-run App Store runner service (doc/INSTALLING_APPS.md); the site user of a
-     * web request has neither the ssh keys nor the sudo rights, and gets none.
+     * Why this process would need sudo for a run, '' when it does not: a node whose steps run as another user than
+     * this process (cluster.ini User=). The site user gets no sudo; each node should run as the user that may write
+     * its files, and the site user reaches the other nodes with its own ssh key.
      */
     public static function privilegeNeed( array $nodes )
     {
@@ -88,16 +88,26 @@ class expAppStoreNodes
         }
         foreach ( $nodes['hosts'] as $name => $host )
         {
-            if ( $host['ssh'] !== 'local' )
-            {
-                return 'the node ' . $name . ' is reached over ssh (' . $host['ssh'] . ')';
-            }
             if ( $host['user'] !== '' )
             {
-                return 'the node ' . $name . ' runs its steps as ' . $host['user'];
+                return 'the node ' . $name . ' runs its steps as ' . $host['user'] . ', not as ' . self::currentUser();
             }
         }
         return '';
+    }
+
+    /** The names of the nodes reached over ssh */
+    public static function remoteNodes( array $nodes )
+    {
+        $names = array();
+        foreach ( $nodes['hosts'] as $name => $host )
+        {
+            if ( $host['ssh'] !== 'local' )
+            {
+                $names[] = $name;
+            }
+        }
+        return $names;
     }
 
     /** The PHP binary for a local node: ezupdate's choice when it is installed, else the one running */
@@ -146,6 +156,13 @@ class expAppStoreNodes
     protected static function deployOptions( array $spec )
     {
         $options = array();
+        if ( self::currentUser() !== 'root' )
+        {
+            // the site user may not reload PHP-FPM or restart Velocity: files changed in place reach PHP-FPM through
+            // OPcache's timestamp check; Velocity's workers keep their classes until an administrator restarts them
+            $options[] = '--no-fpm';
+            $options[] = '--no-velocity';
+        }
         foreach ( (array)expAppStore::setting( 'Install', 'DeployOptions', array() ) as $option )
         {
             if ( preg_match( '/^--[a-z][a-z0-9-]*$/', (string)$option ) )

@@ -153,7 +153,9 @@ Deploy=enabled
 DeployOptions[]
 # fpm or velocity: how this installation is served, for a site without cluster.ini hosts (one local node).
 LocalEngine=fpm
-# expqueue: the run is a job of the queue when extension/expqueue is active; sync: the run happens within the
+# auto: the command line runs it directly, the admin within the request when every node is this machine, else as a
+# job of expqueue (run as the site user, which reaches the other nodes with its own ssh key); expqueue; sync: the run
+# happens within the
 # request (long runs may need a higher max_execution_time).
 Runner=auto
 # Finished runs (history, logs) kept.

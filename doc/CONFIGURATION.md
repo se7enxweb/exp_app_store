@@ -56,6 +56,6 @@ for the rest.
 | `Deploy` | `enabled`: `exp:velocity deploy` on each node after its step (autoloads, caches, PHP-FPM, Velocity; `--no-velocity` on an `Engine=fpm` host, plus the host's `DeployOptions[]`) |
 | `DeployOptions[]` | more options for that deploy |
 | `LocalEngine` | `fpm` or `velocity`, for the one local node of a site without cluster.ini |
-| `Runner` | `auto` (the runner service when it is installed; else expqueue when a worker runs and the nodes need no privileges; else within the request when they need none; else runs are refused with the reason), `service`, `expqueue` or `sync` (see INSTALLING_APPS.md) |
+| `Runner` | `auto` (the default: the command line runs it directly; the admin within the request when every node is this machine and needs no other user, else as a job of expqueue), `expqueue` or `sync` (see INSTALLING_APPS.md) |
 | `KeepRuns` | how many runs the history keeps |
 | `KeySecret[<host>]` | the name of a secret with the SSH key or HTTPS token for private repositories on that host |
