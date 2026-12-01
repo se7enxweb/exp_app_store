@@ -132,12 +132,6 @@ class expAppStoreApply
         }
         $this->say( 'Snapshot ' . $spec['id'] . ': composer.json and composer.lock as they were before this run.' );
         $write = function ( $chunk ) { $this->say( rtrim( $chunk, "\n" ) ); };
-        $handled = eZUpdateSnapshot::handleLocalChanges( $spec['local_changes'], $spec['id'], $this->out );
-        if ( $handled !== true )
-        {
-            $this->say( 'FAIL ' . $handled );
-            return false;
-        }
 
         $this->say( '$ composer require ' . $spec['package'] . ':' . $spec['version'] . ' --no-update' );
         $require = $manager->run( array( 'require', $spec['package'] . ':' . $spec['version'], '--no-update', '--no-ansi' ), null, $write );
@@ -145,6 +139,15 @@ class expAppStoreApply
         {
             $this->putBack( $spec['id'] );
             $this->say( 'FAIL composer require --no-update (exit ' . $require['exit'] . ')' );
+            return false;
+        }
+        // local changes matter only in the packages this run changes: the other packages of a live site may be working
+        // copies with changes of their own, which the run leaves alone
+        $dry = $manager->run( array( 'update', $spec['package'], '--with-dependencies', '--dry-run', '--no-ansi', '--no-progress' ) );
+        $touched = array_intersect_key( eZUpdateSnapshot::parseOperations( $dry['output'] ), $before );
+        if ( !$this->localChangesOf( array_keys( $touched ), $spec ) )
+        {
+            $this->putBack( $spec['id'] );
             return false;
         }
         $this->say( '$ composer update ' . $spec['package'] . ' --with-dependencies (a dry run first)' );
@@ -163,6 +166,56 @@ class expAppStoreApply
             $this->putBack( $spec['id'] );
             return false;
         }
+        return true;
+    }
+
+    /**
+     * The local changes policy for the installed packages a run changes: a package installed as a git working copy
+     * with local changes stops the run (refuse) or gets them stashed (stash). Packages the run does not change are not
+     * looked at. Returns whether the run may go on.
+     */
+    protected function localChangesOf( array $packages, array $spec )
+    {
+        if ( !$packages )
+        {
+            $this->say( 'Local changes: the run changes no installed package.' );
+            return true;
+        }
+        $installed = expAppStore::readJson( expAppStore::root() . '/vendor/composer/installed.json' );
+        $list = isset( $installed['packages'] ) ? $installed['packages'] : ( is_array( $installed ) ? $installed : array() );
+        foreach ( $list as $package )
+        {
+            if ( !isset( $package['name'], $package['install-path'] ) || !in_array( strtolower( $package['name'] ), $packages, true )
+                 || !class_exists( 'GitManagerWorkingCopy' ) )
+            {
+                continue;
+            }
+            $path = realpath( expAppStore::root() . '/vendor/composer/' . $package['install-path'] );
+            $copy = new GitManagerWorkingCopy( (string)$path, $this->out );
+            if ( $path === false || !$copy->isWorkingCopy() )
+            {
+                continue;
+            }
+            $changes = $copy->localChanges();
+            if ( !$changes )
+            {
+                continue;
+            }
+            if ( $spec['local_changes'] !== 'stash' )
+            {
+                $this->say( 'FAIL ' . $package['name'] . ' (' . $path . ') has ' . count( $changes ) . ' local change(s) this run would overwrite; commit or stash them, or run with local changes stashed:' );
+                $this->say( implode( "\n", array_slice( $changes, 0, 20 ) ) );
+                return false;
+            }
+            $stash = $copy->stash( 'App Store: before run ' . $spec['id'] );
+            if ( $stash === false )
+            {
+                $this->say( 'FAIL ' . $copy->error );
+                return false;
+            }
+            $this->say( 'Stashed the local changes of ' . $package['name'] . ' as ' . $stash );
+        }
+        $this->say( 'Local changes: none in the ' . count( $packages ) . ' installed package(s) this run changes.' );
         return true;
     }
 
