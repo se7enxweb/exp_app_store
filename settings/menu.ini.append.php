@@ -13,6 +13,8 @@ Name=App Store
 Tooltip=Find, install and update apps
 Icon=box-seam
 NavigationPartIdentifier=expappstorenavigationpart
+# Right after the Setup tab (the kernel's [Topmenu_<tab>] After=; a kernel without it adds the tab at the end).
+After=setup
 URL[]
 URL[default]=appstore/view/discover
 URL[browse]=appstore/view/discover
