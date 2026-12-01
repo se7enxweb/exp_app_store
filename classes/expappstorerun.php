@@ -245,7 +245,14 @@ class expAppStoreRun
             }
         }
         $data = expAppStore::readJson( self::directory() . '/' . $id . '.json' );
-        return $data ? new self( $data ) : null;
+        if ( !$data )
+        {
+            return null;
+        }
+        // a run from before the database: a dead job makes it failed, and the database keeps it from then on
+        $run = new self( $data );
+        $run->syncQueueState();
+        return $run;
     }
 
     /**
