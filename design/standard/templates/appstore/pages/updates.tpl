@@ -12,6 +12,8 @@
     <li class="a4-figure"><strong>{$data.counts.unknown}</strong> <span>{'not in a source'|i18n( 'extension/exp_app_store' )}</span></li>
 </ul>
 {if $data.blocked}<div class="a4-notice is-warn" role="status">{$data.blocked|wash}</div>{/if}
+{* the table, kept until the library, the last refresh, the right to install or the reason runs are blocked change *}
+{cache-block keys=array( 'appstore-updates', $data.cache_key ) ignore_content_expiry}
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
     <thead><tr>
@@ -45,3 +47,4 @@
     </tbody>
 </table>
 </div>
+{/cache-block}

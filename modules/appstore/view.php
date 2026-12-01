@@ -123,6 +123,7 @@ switch ( $page )
             }
         } ) );
         $data = array( 'rows' => $shown, 'summary' => expAppStoreLibrary::summary( $rows ), 'filter' => $filter, 'filters' => $filters );
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . eZLocale::instance()->localeFullCode() );
         break;
 
     case 'updates':
@@ -131,6 +132,7 @@ switch ( $page )
         $data['stale'] = expAppStoreHttp::$stale;
         $data['runs'] = expAppStoreRun::fetchList( 5 );
         $data['blocked'] = expAppStoreRun::blockedReason();
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . $data['blocked'] . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode() );
         break;
 
     case 'downloads':

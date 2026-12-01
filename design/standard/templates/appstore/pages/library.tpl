@@ -20,6 +20,8 @@
     {/foreach}
 </ul>
 </nav>
+{* the table, kept until the library changes (its state key) or the filter does *}
+{cache-block keys=array( 'appstore-library', $data.cache_key ) ignore_content_expiry}
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
     <thead><tr>
@@ -43,4 +45,5 @@
     </tbody>
 </table>
 </div>
+{/cache-block}
 {if $data.rows|count|eq( 0 )}<div class="a4-empty">{'Nothing here.'|i18n( 'extension/exp_app_store' )}</div>{/if}
