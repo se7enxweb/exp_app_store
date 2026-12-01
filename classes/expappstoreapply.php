@@ -116,7 +116,7 @@ class expAppStoreApply
             $this->say( 'FAIL ' . $job );
             return false;
         }
-        $this->say( (string)@file_get_contents( eZUpdateJob::logFile( $job->data['id'] ) ) );
+        // the job printed its output as it ran (eZUpdateJob::runJob in the foreground)
         return $job->data['exit'] === 0;
     }
 
@@ -203,7 +203,6 @@ class expAppStoreApply
                 $this->say( 'FAIL ' . $job );
                 return false;
             }
-            $this->say( (string)@file_get_contents( eZUpdateJob::logFile( $job->data['id'] ) ) );
             $ok = $job->data['exit'] === 0;
         }
         if ( $ok && $record['activated'] !== '' && empty( $record['before'] ) )
