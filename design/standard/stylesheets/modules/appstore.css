@@ -276,3 +276,12 @@
 @media (forced-colors: active) {
   .a4-appstore-tile, .a4-appstore-banner, .a4-appstore-category { forced-color-adjust: none; background: Canvas; color: CanvasText; border: 1px solid CanvasText; }
 }
+
+/* Versions, package names and paths in monospace. Not .a4-code: in an installation with exp_code that class is the
+   code workbench's frame (70vh high) in the same packed bundle */
+.a4-appstore-mono {
+  display: inline;
+  font-family: var(--a4-mono);
+  font-size: var(--a4-text-s);
+  overflow-wrap: anywhere;
+}

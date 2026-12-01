@@ -14,7 +14,7 @@
             <div><dt>{'Address'|i18n( 'extension/exp_app_store' )}</dt><dd><a href="{$as_source.url|wash}" target="_blank" rel="noopener noreferrer">{$as_source.url|wash}</a></dd></div>
             <div><dt>{'Catalogue vendors'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $as_source.vendors|count}{$as_source.vendors|implode( ', ' )|wash}{else}{'every vendor'|i18n( 'extension/exp_app_store' )}{/if}</dd></div>
             <div><dt>{'Package types'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $as_source.types|count}{$as_source.types|implode( ', ' )|wash}{else}{'every type'|i18n( 'extension/exp_app_store' )}{/if}</dd></div>
-            <div><dt>{'Class'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-code">{$as_source.class|wash}</code></dd></div>
+            <div><dt>{'Class'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-appstore-mono">{$as_source.class|wash}</code></dd></div>
         </dl></div>
     </li>
     {/foreach}
@@ -27,12 +27,12 @@
 <section class="a4-appstore-section" aria-labelledby="sources-cache">
     <h2 class="a4-h2" id="sources-cache">{'Cache and refresh'|i18n( 'extension/exp_app_store' )}</h2>
     <dl class="a4-facts is-rows">
-        <div><dt>{'Cache'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-code">{$data.cache.dir|wash}</code>, {$data.cache.files} {'answers'|i18n( 'extension/exp_app_store' )}{if $data.cache.newest}, {'newest'|i18n( 'extension/exp_app_store' )} {$data.cache.newest|l10n( 'shortdatetime' )}{/if}</dd></div>
+        <div><dt>{'Cache'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-appstore-mono">{$data.cache.dir|wash}</code>, {$data.cache.files} {'answers'|i18n( 'extension/exp_app_store' )}{if $data.cache.newest}, {'newest'|i18n( 'extension/exp_app_store' )} {$data.cache.newest|l10n( 'shortdatetime' )}{/if}</dd></div>
         <div><dt>{'Kept for'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $data.ttl as $as_kind => $as_seconds sequence array( '', ', ' ) as $as_sep}{$as_sep}{$as_kind|wash} {$as_seconds|div( 60 )|round} min{/foreach}</dd></div>
         <div><dt>{'Last refresh'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $data.refresh}{$data.refresh.time|l10n( 'shortdatetime' )}: {$data.refresh.report.catalogue} {'apps'|i18n( 'extension/exp_app_store' )}, {$data.refresh.report.checked} {'installed checked'|i18n( 'extension/exp_app_store' )}, {$data.refresh.report.errors|count} {'errors'|i18n( 'extension/exp_app_store' )}{else}{'not yet'|i18n( 'extension/exp_app_store' )}{/if}</dd></div>
         <div><dt>{'Timer'|i18n( 'extension/exp_app_store' )}</dt><dd>{'extension/exp_app_store/share/systemd: exp-appstore-refresh@.service and .timer (doc/INSTALL.md)'|i18n( 'extension/exp_app_store' )}</dd></div>
     </dl>
     <h3 class="a4-h3">{'Source types'|i18n( 'extension/exp_app_store' )}</h3>
-    <ul class="a4-chips">{foreach $data.types as $as_type => $as_class}<li class="a4-chip">{$as_type|wash}: <code class="a4-code">{$as_class|wash}</code></li>{/foreach}</ul>
+    <ul class="a4-chips">{foreach $data.types as $as_type => $as_class}<li class="a4-chip">{$as_type|wash}: <code class="a4-appstore-mono">{$as_class|wash}</code></li>{/foreach}</ul>
     <p class="a4-muted">{'Planned: GitHub and GitLab accounts, other Packagist accounts, private Composer repositories (the composer type), the packages.exponential.earth registry, the 7x package store.'|i18n( 'extension/exp_app_store' )}</p>
 </section>

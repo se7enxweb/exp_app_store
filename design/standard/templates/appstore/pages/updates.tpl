@@ -25,8 +25,8 @@
     <tr{if $as_row.state|eq( 'update' )} class="a4-appstore-has-update"{/if}>
         <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_row.name title=$as_row.title tint=$as_row.tint}
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_row.name title=$as_row.title}</strong><br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
-        <td><code class="a4-code">{$as_row.version|wash}</code></td>
-        <td>{if $as_row.latest}<code class="a4-code">{$as_row.latest|wash}</code> <span class="a4-muted">{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{/if}</span>{else}–{/if}</td>
+        <td><code class="a4-appstore-mono">{$as_row.version|wash}</code></td>
+        <td>{if $as_row.latest}<code class="a4-appstore-mono">{$as_row.latest|wash}</code> <span class="a4-muted">{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{/if}</span>{else}–{/if}</td>
         <td>{switch match=$as_row.state}
             {case match='update'}<span class="a4-badge is-warn">{'update'|i18n( 'extension/exp_app_store' )}</span>{/case}
             {case match='current'}<span class="a4-badge is-ok">{'up to date'|i18n( 'extension/exp_app_store' )}</span>{/case}

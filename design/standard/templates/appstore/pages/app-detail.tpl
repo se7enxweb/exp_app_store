@@ -20,7 +20,7 @@
     {include uri='design:appstore/parts/tile.tpl' name=$as_app.name title=$as_app.title tint=$as_app.tint size='is-large'}
     <div class="a4-appstore-apphead-main">
         <h1 class="a4-pagehead-title">{$as_app.title|wash}</h1>
-        <p class="a4-appstore-apphead-name"><code class="a4-code">{$as_app.name|wash}</code>
+        <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$as_app.name|wash}</code>
             {if $as_app.url}<a href="{$as_app.url|wash}" target="_blank" rel="noopener noreferrer">{$as_app.source_name|wash}</a>{/if}</p>
         <p class="a4-badges">
             <span class="a4-tag">{$data.categories[$as_app.category]|wash}</span>
@@ -77,7 +77,7 @@
             <thead><tr><th scope="col">{'Version'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'Released'|i18n( 'extension/exp_app_store' )}</th><th scope="col">PHP</th><th scope="col">{'Here'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
             <tbody>
             {foreach $data.versions as $as_version}
-            <tr><td><code class="a4-code">{$as_version.version|wash}</code></td><td>{if $as_version.time}{$as_version.time|l10n( 'shortdate' )}{/if}</td>
+            <tr><td><code class="a4-appstore-mono">{$as_version.version|wash}</code></td><td>{if $as_version.time}{$as_version.time|l10n( 'shortdate' )}{/if}</td>
                 <td>{$as_version.php|wash}</td><td>{if $as_version.version|eq( $as_app.installed )}<span class="a4-badge is-ok">{'installed'|i18n( 'extension/exp_app_store' )}</span>{/if}</td></tr>
             {/foreach}
             </tbody>
@@ -92,7 +92,7 @@
         <div class="a4-card-body">
             {if $as_row}
             <dl class="a4-facts is-rows">
-                <div><dt>{'Installed'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-code">{$as_row.version|wash}</code></dd></div>
+                <div><dt>{'Installed'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-appstore-mono">{$as_row.version|wash}</code></dd></div>
                 <div><dt>{'Installed with'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_row.method|wash}</dd></div>
                 {if $as_row.extension}<div><dt>{'Extension'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_row.extension|wash} {if $as_row.active}<span class="a4-badge is-ok">{'active'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge">{'not active'|i18n( 'extension/exp_app_store' )}</span>{/if}</dd></div>{/if}
             </dl>
@@ -136,7 +136,7 @@
             <dl class="a4-facts is-rows">
                 <div><dt>{'Vendor'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_app.vendor|wash}</dd></div>
                 {if $as_app.authors|count}<div><dt>{'Authors'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $as_app.authors as $as_author sequence array( '', ', ' ) as $as_sep}{$as_sep}{first_set( $as_author.name, '' )|wash}{/foreach}</dd></div>{/if}
-                {if $as_app.php}<div><dt>PHP</dt><dd><code class="a4-code">{$as_app.php|wash}</code></dd></div>{/if}
+                {if $as_app.php}<div><dt>PHP</dt><dd><code class="a4-appstore-mono">{$as_app.php|wash}</code></dd></div>{/if}
                 {if $as_app.repository}<div><dt>{'Repository'|i18n( 'extension/exp_app_store' )}</dt><dd><a href="{$as_app.repository|wash}" target="_blank" rel="noopener noreferrer">{$as_app.repository|wash}</a></dd></div>{/if}
                 {if $as_app.homepage}<div><dt>{'Homepage'|i18n( 'extension/exp_app_store' )}</dt><dd><a href="{$as_app.homepage|wash}" target="_blank" rel="noopener noreferrer">{$as_app.homepage|wash}</a></dd></div>{/if}
                 {if $as_app.created}<div><dt>{'First published'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_app.created|l10n( 'shortdate' )}</dd></div>{/if}

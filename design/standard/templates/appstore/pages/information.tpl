@@ -33,7 +33,7 @@
     <p class="a4-muted">{if $data.nodes.cluster}{'From settings/cluster.ini [ClusterSettings] HostList[]: an install runs on each, one after the other.'|i18n( 'extension/exp_app_store' )}{else}{'No settings/cluster.ini hosts: installs run on this installation only.'|i18n( 'extension/exp_app_store' )}{/if}</p>
     <div class="a4-table-wrap"><table class="a4-table">
         <thead><tr><th scope="col">{'Node'|i18n( 'extension/exp_app_store' )}</th><th scope="col">ssh</th><th scope="col">{'Root'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'Engine'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'User'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
-        <tbody>{foreach $data.nodes.hosts as $as_host}<tr><td>{$as_host.name|wash}</td><td>{$as_host.ssh|wash}</td><td><code class="a4-code">{$as_host.root|wash}</code></td><td>{$as_host.engine|wash}</td><td>{$as_host.user|wash}</td></tr>{/foreach}</tbody>
+        <tbody>{foreach $data.nodes.hosts as $as_host}<tr><td>{$as_host.name|wash}</td><td>{$as_host.ssh|wash}</td><td><code class="a4-appstore-mono">{$as_host.root|wash}</code></td><td>{$as_host.engine|wash}</td><td>{$as_host.user|wash}</td></tr>{/foreach}</tbody>
     </table></div>
     {foreach $data.nodes.errors as $as_error}<div class="a4-notice is-bad">{$as_error|wash}</div>{/foreach}
 </section>
