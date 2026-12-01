@@ -20,7 +20,7 @@
         hash( 'id', 'information', 'icon', 'info-circle', 'text', 'Information'|i18n( 'extension/exp_app_store' ) ) )
      $as_current = cond( $page|eq( 'history-detail' ), 'history', $page|eq( 'app-detail' ), 'discover', $page|eq( 'search' ), 'discover', $page )}
 <div class="a4-page a4-appstore" data-appstore-page="{$page|wash}">
-    <nav class="a4-appstore-nav" aria-label="{'App Store'|i18n( 'extension/exp_app_store' )}">
+    <nav class="a4-appstore-nav" id="appstore-nav" aria-label="{'App Store'|i18n( 'extension/exp_app_store' )}">
         <a class="a4-appstore-brand" href={'appstore/view/discover'|ezurl}>
             <span class="a4-icon a4-bi-box-seam is-large" aria-hidden="true"></span>
             <span>{'App Store'|i18n( 'extension/exp_app_store' )}</span>

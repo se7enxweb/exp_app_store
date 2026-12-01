@@ -6,6 +6,7 @@
  *   [data-appstore-confirm]   a form that asks before it is sent (install, update, rollback)
  *   [data-ezx-busy]           a button that says it is working once its form is sent
  *   [data-appstore-progress]  a run's page follows the run: progress, the nodes, the log, until it ends
+ *   .sidebar-control.left     the admin's left column tab opens and closes the store's navigation
  *
  * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
  * @license GNU General Public License v2.0 (or any later version)
@@ -54,11 +55,41 @@
             });
         });
 
+        followLeftColumnTab();
+
         var progress = document.querySelector('[data-appstore-progress].is-running');
         if (progress) {
             follow(progress);
         }
     });
+
+    /*
+     * The store's own navigation (#appstore-nav) is the page's left column: the admin's left column tab
+     * (.sidebar-control.left, admin4's ezadmin_menubar.js) opens and closes it, and the frame remembers the choice
+     * (the preference admin_left_sidebar). The frame marks the tab with "rotate" while its column shows; the store
+     * follows that mark, and names its navigation as what the tab controls.
+     */
+    function followLeftColumnTab() {
+        var store = document.querySelector('.a4-appstore');
+        var nav = document.getElementById('appstore-nav');
+        var tab = document.querySelector('.sidebar-control.left');
+        if (!store || !nav || !tab) {
+            return;
+        }
+        var sync = function (open) {
+            store.classList.toggle('is-nav-open', open);
+            store.classList.toggle('is-nav-collapsed', !open);
+            tab.setAttribute('aria-controls', 'appstore-nav');
+            tab.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        // the saved choice first (the frame writes it on <html>), then the tab's mark as it changes
+        sync(document.documentElement.getAttribute('data-a4-pref-admin-left-sidebar') !== '0');
+        if (window.MutationObserver) {
+            new MutationObserver(function () {
+                sync(tab.classList.contains('rotate'));
+            }).observe(tab, { attributes: true, attributeFilter: ['class'] });
+        }
+    }
 
     function follow(box) {
         var url = box.getAttribute('data-appstore-progress');
