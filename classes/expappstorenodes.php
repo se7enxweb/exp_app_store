@@ -149,7 +149,30 @@ class expAppStoreNodes
         {
             $steps = array_merge( $steps, expClusterOperations::deploySteps( $host, self::deployOptions( $spec ) ) );
         }
+        if ( self::currentUser() !== 'root' )
+        {
+            $steps[] = self::reloadStep();
+        }
         return $steps;
+    }
+
+    /**
+     * The step that asks the node's administrator-installed reload service to reload PHP-FPM or restart Velocity, which
+     * the site user may not do itself: it touches the trigger file ([Install] ReloadTrigger, relative to the root) when
+     * the file exists, and says so; without the file it says that the reload is left to an administrator.
+     */
+    public static function reloadStep()
+    {
+        $trigger = trim( (string)expAppStore::setting( 'Install', 'ReloadTrigger', 'var/appstore/reload.trigger' ) );
+        if ( $trigger === '' || strpos( $trigger, '..' ) !== false || $trigger[0] === '/' || !preg_match( '#^[A-Za-z0-9_./-]+$#', $trigger ) )
+        {
+            $trigger = 'var/appstore/reload.trigger';
+        }
+        return array(
+            'label' => 'reload PHP-FPM / Velocity (' . $trigger . ')',
+            'shell' => 'if [ -e ' . $trigger . ' ]; then touch ' . $trigger . ' && echo "Reload requested: the reload service of this node reloads PHP-FPM or restarts Velocity."; '
+                     . 'else echo "No reload trigger (' . $trigger . '): an administrator reloads PHP-FPM or restarts Velocity on this node."; fi',
+        );
     }
 
     /** Options of exp:velocity deploy for a run: --kernel when the kernel package itself changes */

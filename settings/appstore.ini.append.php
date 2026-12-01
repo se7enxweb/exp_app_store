@@ -150,6 +150,9 @@ AllNodes=enabled
 # reloads PHP-FPM and restarts Velocity where a node runs it.
 Deploy=enabled
 # More options of that deploy, e.g. --packer.
+# Run as the site user, the deploy cannot reload PHP-FPM or restart Velocity: each node then touches this file (relative
+# to the root) when it exists, for a reload service an administrator installs there (doc/INSTALLING_APPS.md).
+ReloadTrigger=var/appstore/reload.trigger
 DeployOptions[]
 # fpm or velocity: how this installation is served, for a site without cluster.ini hosts (one local node).
 LocalEngine=fpm

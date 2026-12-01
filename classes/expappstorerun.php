@@ -323,16 +323,6 @@ class expAppStoreRun
                 $of->store();
             }
         }
-        if ( $ok && expAppStoreNodes::currentUser() !== 'root' )
-        {
-            foreach ( $nodes['hosts'] as $name => $host )
-            {
-                if ( $host['engine'] === 'velocity' )
-                {
-                    $this->write( "\nNote: " . $name . ' serves the site with Velocity, whose workers keep the classes they started with: an administrator restarts it now (vcc restart <site> or exp:velocity restart) so the new code is used.' . "\n" );
-                }
-            }
-        }
         $this->write( "\n" . ( $ok ? 'PASS' : 'FAIL' ) . ' ' . $this->data['label'] . ' (' . ( $this->data['finished'] - $this->data['started'] ) . " s)\n" );
         $this->store();
         flock( $lock, LOCK_UN );

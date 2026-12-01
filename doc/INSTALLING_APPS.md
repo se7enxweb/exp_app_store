@@ -21,8 +21,10 @@ No run uses sudo for the user it runs as, and a web request never tries sudo: a 
 is refused up front, on the app's page, Updates, a run's page and Information, with the reason.
 
 As the site user, the deploy of each node skips the PHP-FPM reload and the Velocity restart (it may not do them):
-files changed in place reach PHP-FPM through OPcache's timestamp check, and a run on a node served by Velocity ends
-with a note that an administrator restarts it (`vcc restart <site>` or `exp:velocity restart`).
+instead, each node touches `[Install] ReloadTrigger` (`var/appstore/reload.trigger`) when that file exists. An
+administrator installs a small root path unit per node that watches it and runs only the fixed reload of that node
+(`systemctl reload <php-fpm>`, `vcc restart <site>`) and reads nothing from the file. Without the file the step says
+that the reload is left to an administrator.
 
 ## On every node
 
