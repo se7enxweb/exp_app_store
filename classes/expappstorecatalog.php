@@ -24,7 +24,7 @@ class expAppStoreCatalog
         if ( self::$installed === null )
         {
             $library = new expAppStoreLibrary();
-            self::$installed = $library->rows();
+            self::$installed = $library->cachedRows();
         }
         return self::$installed;
     }

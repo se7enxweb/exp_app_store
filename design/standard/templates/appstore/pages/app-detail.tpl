@@ -97,7 +97,8 @@
                 {if $as_row.extension}<div><dt>{'Extension'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_row.extension|wash} {if $as_row.active}<span class="a4-badge is-ok">{'active'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge">{'not active'|i18n( 'extension/exp_app_store' )}</span>{/if}</dd></div>{/if}
             </dl>
             {/if}
-            {if and( $can_install, $data.versions|count )}
+            {if $data.blocked}<div class="a4-notice is-warn" role="status">{$data.blocked|wash}</div>{/if}
+            {if and( $can_install, $data.versions|count, $data.blocked|not )}
             <form class="a4-form a4-appstore-installform" method="post" action={'appstore/action'|ezurl} data-appstore-confirm="{'This changes the code of the site on every node. Go on?'|i18n( 'extension/exp_app_store' )}">
                 <input type="hidden" name="AppStoreAction" value="{if $as_row}update{else}install{/if}" />
                 <input type="hidden" name="Package" value="{$as_app.name|wash}" />

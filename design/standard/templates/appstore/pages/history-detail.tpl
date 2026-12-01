@@ -7,7 +7,7 @@
         <h1 class="a4-pagehead-title">{$as_run.label|wash}</h1>
         <p class="a4-pagehead-sub">{$as_run.created|l10n( 'shortdatetime' )} · {$as_run.user|wash} · {'runner'|i18n( 'extension/exp_app_store' )}: {$as_run.runner|wash} {include uri='design:appstore/parts/run_status.tpl' run=$as_run}</p>
     </div>
-    {if and( $data.can_roll_back, $can_install )}
+    {if and( $data.can_roll_back, $can_install, $data.blocked|not )}
     <div class="a4-pagehead-actions">
         <form method="post" action={'appstore/action'|ezurl} data-appstore-confirm="{'Roll this run back on every node?'|i18n( 'extension/exp_app_store' )}">
             <input type="hidden" name="AppStoreAction" value="rollback" /><input type="hidden" name="Run" value="{$as_run.id|wash}" />

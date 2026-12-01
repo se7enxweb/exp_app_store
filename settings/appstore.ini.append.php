@@ -37,6 +37,9 @@ TTL[package]=21600
 TTL[releases]=21600
 # Seconds a source may take to answer one request.
 Timeout=12
+# What a page request may fetch itself: missing (only an answer that was never fetched, such as a new search or an
+# app no page showed before; an expired answer is shown as it is and the timer renews it), never, or always.
+RequestFetch=missing
 
 [Sources]
 # The sources the App Store reads, in this order. Each has a [Source_<id>] block. Type=packagist is built in;

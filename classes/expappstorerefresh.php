@@ -63,6 +63,10 @@ class expAppStoreRefresh
         }
         $tell( sprintf( 'app pages: %d', $report['details'] ) );
         expAppStore::writeJson( expAppStore::runDir() . '/refresh.json', array( 'time' => time(), 'report' => $report ) );
+        // the pages' caches, built now so the first page after a refresh does not build them
+        expAppStoreSources::reset();
+        expAppStoreSources::catalogue();
+        expAppStoreUpdates::cached( new expAppStoreLibrary() );
         return $report;
     }
 

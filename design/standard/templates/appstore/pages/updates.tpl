@@ -11,6 +11,7 @@
     <li class="a4-figure"><strong>{$data.counts.branch}</strong> <span>{'from a branch'|i18n( 'extension/exp_app_store' )}</span></li>
     <li class="a4-figure"><strong>{$data.counts.unknown}</strong> <span>{'not in a source'|i18n( 'extension/exp_app_store' )}</span></li>
 </ul>
+{if $data.blocked}<div class="a4-notice is-warn" role="status">{$data.blocked|wash}</div>{/if}
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
     <thead><tr>
@@ -33,7 +34,7 @@
             {case match='branch'}<span class="a4-badge is-info">{'branch'|i18n( 'extension/exp_app_store' )}</span>{/case}
             {case}<span class="a4-badge">{'unknown'|i18n( 'extension/exp_app_store' )}</span>{/case}
             {/switch}</td>
-        <td class="a4-end">{if and( $as_row.state|eq( 'update' ), $can_install )}
+        <td class="a4-end">{if and( $as_row.state|eq( 'update' ), $can_install, $data.blocked|not )}
             <form method="post" action={'appstore/action'|ezurl} data-appstore-confirm="{'Update %name to %version on every node?'|i18n( 'extension/exp_app_store', '', hash( '%name', $as_row.name, '%version', $as_row.latest ) )|wash}">
                 <input type="hidden" name="AppStoreAction" value="update" /><input type="hidden" name="Package" value="{$as_row.name|wash}" />
                 <input type="hidden" name="Version" value="{$as_row.latest|wash}" /><input type="hidden" name="RedirectURI" value="/appstore/view/updates" />

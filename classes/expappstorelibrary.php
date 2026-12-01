@@ -41,6 +41,48 @@ class expAppStoreLibrary
         $this->gitPackages = $gitPackages !== null ? $gitPackages : self::gitPackages();
     }
 
+    /**
+     * What the library depends on, as one key: the modification times of composer.json, composer.lock,
+     * installed.json, the extension directory, each extension's .git/HEAD, the active extensions' settings and the
+     * App Store's record of its git clones. Reading it costs a few dozen stat() calls, no parsing.
+     */
+    public function stateKey()
+    {
+        $parts = array();
+        foreach ( array( 'composer.json', 'composer.lock', 'vendor/composer/installed.json', 'extension', 'settings/override/site.ini.append.php' ) as $file )
+        {
+            $parts[] = $file . ':' . @filemtime( $this->root . '/' . $file );
+        }
+        foreach ( glob( $this->root . '/extension/*/.git/HEAD' ) ?: array() as $head )
+        {
+            $parts[] = $head . ':' . @filemtime( $head );
+        }
+        if ( class_exists( 'eZSys' ) )
+        {
+            $parts[] = 'git-packages:' . @filemtime( expAppStore::runDir() . '/git-packages.json' );
+        }
+        $parts[] = 'active:' . implode( ',', $this->activeExtensions() );
+        return sha1( implode( '|', $parts ) );
+    }
+
+    /**
+     * rows(), from <var>/appstore/library.json while stateKey() is the same: a page does not parse composer.lock and
+     * installed.json again until one of them, the extensions or the settings changed.
+     */
+    public function cachedRows()
+    {
+        $key = $this->stateKey();
+        $file = expAppStore::runDir() . '/library.json';
+        $cached = expAppStore::readJson( $file );
+        if ( $cached && isset( $cached['key'], $cached['rows'] ) && $cached['key'] === $key )
+        {
+            return $cached['rows'];
+        }
+        $rows = $this->rows();
+        expAppStore::writeJson( $file, array( 'key' => $key, 'time' => time(), 'rows' => $rows ) );
+        return $rows;
+    }
+
     /** extension directory => package of the git clones the App Store installed on this node */
     public static function gitPackages()
     {

@@ -41,6 +41,24 @@ class expAppStoreUpdates
     }
 
     /**
+     * check() for the pages, from <var>/appstore/updates.json while the library (its state key) and the last refresh
+     * of the sources are the same: a page does not read the metadata of every installed package again.
+     */
+    public static function cached( expAppStoreLibrary $library )
+    {
+        $key = sha1( $library->stateKey() . '|' . @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . expAppStore::mode() );
+        $file = expAppStore::runDir() . '/updates.json';
+        $cached = expAppStore::readJson( $file );
+        if ( $cached && isset( $cached['key'], $cached['result'] ) && $cached['key'] === $key )
+        {
+            return $cached['result'];
+        }
+        $result = self::check( $library->cachedRows() );
+        expAppStore::writeJson( $file, array( 'key' => $key, 'time' => time(), 'result' => $result ) );
+        return $result;
+    }
+
+    /**
      * The comparison itself, without settings (the tests call it directly).
      */
     public static function compare( array $rows, $latest, array $vendors )

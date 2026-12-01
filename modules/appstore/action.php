@@ -12,6 +12,10 @@
  */
 
 require_once __DIR__ . '/../../classes/classes.php';
+// a persistent worker (Velocity) keeps the classes' memos from request to request: each request starts afresh
+expAppStoreHttp::resetMemo();
+expAppStoreSources::reset();
+expAppStoreCatalog::reset();
 
 $Module = $Params['Module'];
 $http = eZHTTPTool::instance();

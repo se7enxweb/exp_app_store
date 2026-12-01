@@ -30,6 +30,9 @@ class expAppStoreHttp
     /** @var callable|null a replacement for the network, for the tests: function( $url, $headers ) => string|false */
     public static $transport = null;
 
+    /** @var array cache key => decoded answer, for this request (a page asks for the same answer many times) */
+    protected static $memo = array();
+
     /**
      * @param string $url https address
      * @param string $kind the TTL kind ([Cache] TTL[<kind>])
@@ -54,11 +57,31 @@ class expAppStoreHttp
             return isset( $data['data'] ) ? $data['data'] : null;
         }
 
+        if ( !$refresh && isset( self::$memo[$key] ) )
+        {
+            return self::$memo[$key];
+        }
         $file = expAppStore::cacheDir() . '/' . substr( $key, 0, 2 ) . '/' . $key . '.json';
         $cached = expAppStore::readJson( $file );
         if ( !$refresh && $cached !== null && isset( $cached['time'] ) && time() - (int)$cached['time'] < expAppStore::ttl( $kind ) )
         {
-            return $cached['data'];
+            return self::$memo[$key] = $cached['data'];
+        }
+        // A page request never waits for a source when an answer is cached, however old: the refresh timer renews
+        // it ([Cache] RequestFetch: missing = only what was never fetched, such as a new search; never; always)
+        if ( !$refresh && self::$transport === null && PHP_SAPI !== 'cli' )
+        {
+            $policy = (string)expAppStore::setting( 'Cache', 'RequestFetch', 'missing' );
+            if ( $policy !== 'always' && ( $cached !== null || $policy === 'never' ) )
+            {
+                if ( $cached === null )
+                {
+                    self::$error = 'Not fetched yet (the refresh timer fetches it): ' . $url;
+                    return null;
+                }
+                self::$stale = time() - (int)$cached['time'] >= expAppStore::ttl( $kind ) * 4;
+                return self::$memo[$key] = $cached['data'];
+            }
         }
 
         $body = self::get( $url, $headers );
@@ -70,7 +93,7 @@ class expAppStoreHttp
         if ( is_array( $data ) )
         {
             expAppStore::writeJson( $file, array( 'url' => $url, 'time' => time(), 'data' => $data ) );
-            return $data;
+            return self::$memo[$key] = $data;
         }
         if ( $cached !== null && isset( $cached['data'] ) )
         {
@@ -78,6 +101,12 @@ class expAppStoreHttp
             return $cached['data'];
         }
         return null;
+    }
+
+    /** Forgets the answers of this request (a persistent worker, Velocity, serves many requests in one process) */
+    public static function resetMemo()
+    {
+        self::$memo = array();
     }
 
     /** The cache key of an address */

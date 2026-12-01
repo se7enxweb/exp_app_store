@@ -17,6 +17,7 @@ Copy the settings you change into `settings/override/appstore.ini.append.php`.
 | `Directory` | where the answers are kept; empty: `<cache directory>/appstore`, which "Clear all" and `ezcache.php --clear-id=appstore` empty |
 | `TTL[search]`, `TTL[vendor]`, `TTL[package]`, `TTL[releases]` | seconds an answer is used before it is asked again. When a source does not answer, the older answer is shown, marked |
 | `Timeout` | seconds one request to a source may take |
+| `RequestFetch` | what a page request may fetch itself: `missing` (the default: only an answer never fetched, such as a new search; an expired one is shown and the timer renews it), `never`, `always`. A page never waits for an answer that is cached |
 
 ## [Sources], [SourceTypes], [Source_<id>]
 
@@ -55,6 +56,6 @@ for the rest.
 | `Deploy` | `enabled`: `exp:velocity deploy` on each node after its step (autoloads, caches, PHP-FPM, Velocity; `--no-velocity` on an `Engine=fpm` host, plus the host's `DeployOptions[]`) |
 | `DeployOptions[]` | more options for that deploy |
 | `LocalEngine` | `fpm` or `velocity`, for the one local node of a site without cluster.ini |
-| `Runner` | `auto` (expqueue when it is active and a worker runs, else within the request), `expqueue` or `sync` |
+| `Runner` | `auto` (the runner service when it is installed; else expqueue when a worker runs and the nodes need no privileges; else within the request when they need none; else runs are refused with the reason), `service`, `expqueue` or `sync` (see INSTALLING_APPS.md) |
 | `KeepRuns` | how many runs the history keeps |
 | `KeySecret[<host>]` | the name of a secret with the SSH key or HTTPS token for private repositories on that host |

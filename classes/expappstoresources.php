@@ -57,6 +57,7 @@ class expAppStoreSources
     public static function reset()
     {
         self::$sources = null;
+        self::$catalogue = null;
     }
 
     public static function get( $id )
@@ -69,6 +70,37 @@ class expAppStoreSources
      * Every app of every source's catalogue, keyed by name (the first source that has a name wins).
      */
     public static function catalogue( $refresh = false )
+    {
+        // the pages read it from <var>/appstore/catalogue.json until the next refresh of the sources (or a change of
+        // appstore.ini); within one request it is built once
+        $key = '';
+        if ( !$refresh && class_exists( 'eZSys' ) && expAppStore::$settings === null )
+        {
+            if ( self::$catalogue !== null )
+            {
+                return self::$catalogue;
+            }
+            $key = sha1( @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . expAppStore::mode() . '|'
+                . serialize( expAppStore::setting( 'Sources', 'SourceList', array() ) ) . '|' . serialize( expAppStore::categories() ) );
+            $cached = expAppStore::readJson( expAppStore::runDir() . '/catalogue.json' );
+            if ( $cached && isset( $cached['key'], $cached['apps'] ) && $cached['key'] === $key && $cached['apps'] )
+            {
+                return self::$catalogue = $cached['apps'];
+            }
+        }
+        $apps = self::build( $refresh );
+        if ( $key !== '' )
+        {
+            expAppStore::writeJson( expAppStore::runDir() . '/catalogue.json', array( 'key' => $key, 'time' => time(), 'apps' => $apps ) );
+            self::$catalogue = $apps;
+        }
+        return $apps;
+    }
+
+    /** @var array|null the catalogue of this request */
+    protected static $catalogue = null;
+
+    protected static function build( $refresh )
     {
         $apps = array();
         foreach ( self::all() as $source )

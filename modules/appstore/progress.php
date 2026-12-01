@@ -9,6 +9,10 @@
  */
 
 require_once __DIR__ . '/../../classes/classes.php';
+// a persistent worker (Velocity) keeps the classes' memos from request to request: each request starts afresh
+expAppStoreHttp::resetMemo();
+expAppStoreSources::reset();
+expAppStoreCatalog::reset();
 
 $run = expAppStoreRun::fetch( (string)$Params['Run'] );
 $from = isset( $Params['From'] ) ? max( 0, (int)$Params['From'] ) : 0;

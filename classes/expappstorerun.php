@@ -370,21 +370,42 @@ class expAppStoreRun
     }
 
     /**
-     * How the run is started: expqueue (a job of the queue, when it is active and a worker or its cron part runs),
-     * else here and now.
+     * How a run is started ([Install] Runner):
+     *   service   the App Store runner service (share/systemd/exp-appstore-runner@.path and .service): the request
+     *             leaves a trigger file in <root>/var/appstore-queue, systemd starts appstore.php run-pending as root on
+     *             this node, which runs the steps as each host's user and reaches the other nodes over root's ssh, the
+     *             way exp:cluster:run does. The web request needs neither sudo nor ssh keys.
+     *   expqueue  a job of the queue (its worker runs as the site user: right for a site whose nodes need no other
+     *             user and no ssh)
+     *   sync      within the request or the command line
+     *   auto      the service when it is installed, else expqueue when a worker runs and the nodes need no privileges,
+     *             else within the request when they need none; else none: the run is refused with the reason
+     *
+     * @return string service, expqueue, sync or blocked
      */
-    public static function runner()
+    public static function runner( array $nodes = null )
     {
         $setting = (string)expAppStore::setting( 'Install', 'Runner', 'auto' );
-        if ( $setting === 'sync' || !class_exists( 'expQueue' ) || !in_array( 'expqueue', eZExtension::activeExtensions(), true ) )
+        if ( in_array( $setting, array( 'service', 'sync' ), true ) )
         {
-            return 'sync';
+            return $setting;
         }
+        $nodes = $nodes !== null ? $nodes : expAppStoreNodes::load();
+        $need = expAppStoreNodes::privilegeNeed( $nodes );
+        $queue = class_exists( 'expQueue' ) && in_array( 'expqueue', eZExtension::activeExtensions(), true );
         if ( $setting === 'expqueue' )
         {
-            return 'expqueue';
+            return $queue ? 'expqueue' : 'blocked';
         }
-        if ( class_exists( 'expQueueWorker' ) )
+        if ( self::serviceInstalled() )
+        {
+            return 'service';
+        }
+        if ( $need !== '' )
+        {
+            return 'blocked';
+        }
+        if ( $queue && class_exists( 'expQueueWorker' ) )
         {
             try
             {
@@ -395,19 +416,69 @@ class expAppStoreRun
             }
             catch ( Exception $e )
             {
-                return 'sync';
             }
         }
         return 'sync';
     }
 
+    /** Why runs are blocked here, for the pages ('' when they are not) */
+    public static function blockedReason()
+    {
+        $nodes = expAppStoreNodes::load();
+        if ( self::runner( $nodes ) !== 'blocked' )
+        {
+            return '';
+        }
+        $need = expAppStoreNodes::privilegeNeed( $nodes );
+        return ( $need !== '' ? 'Runs need privileges this web server does not have: ' . $need . '. ' : 'The job queue is not active. ' )
+            . 'Install the App Store runner service on this node (extension/exp_app_store/doc/INSTALLING_APPS.md, "The runner service"), '
+            . 'or run installs from the command line as root: php extension/exp_app_store/bin/php/appstore.php install <vendor/name>.';
+    }
+
+    /** The trigger files of the runner service */
+    public static function queueDir()
+    {
+        return expAppStore::root() . '/var/appstore-queue';
+    }
+
+    /** Whether the runner service answered lately (it writes queue/.service on each start and every install of it) */
+    public static function serviceInstalled()
+    {
+        return is_file( self::queueDir() . '/.service' );
+    }
+
     /**
-     * Starts the run: a job of expqueue, or here (the request waits for it).
+     * Starts the run: the runner service, a job of expqueue, or here (the request waits for it).
      */
     public function start()
     {
         $runner = self::runner();
         $this->data['runner'] = $runner;
+        if ( $runner === 'blocked' )
+        {
+            $this->data['status'] = 'failed';
+            $this->data['finished'] = time();
+            $this->data['progress']['message'] = 'Not started';
+            $this->write( "Not started: " . self::blockedReason() . "\n" );
+            $this->store();
+            return false;
+        }
+        if ( $runner === 'service' )
+        {
+            $dir = self::queueDir();
+            if ( ( is_dir( $dir ) || @mkdir( $dir, 0775, true ) ) && file_put_contents( $dir . '/' . $this->data['id'] . '.run', $this->data['id'] . "\n" ) !== false )
+            {
+                @chmod( $dir . '/' . $this->data['id'] . '.run', 0664 );
+                $this->data['progress']['message'] = 'Waiting for the App Store runner service';
+                $this->store();
+                $this->write( "Queued for the App Store runner service.\n" );
+                return true;
+            }
+            $this->write( 'Could not write the trigger file in ' . $dir . "\n" );
+            $this->data['status'] = 'failed';
+            $this->store();
+            return false;
+        }
         if ( $runner === 'expqueue' )
         {
             try
@@ -428,6 +499,47 @@ class expAppStoreRun
         @set_time_limit( 0 );
         @ignore_user_abort( true );
         return $this->execute();
+    }
+
+    /**
+     * The runner service's work (appstore.php run-pending, as root): every queued run with a trigger file, oldest
+     * first, each trigger removed before its run starts. Returns the number of runs done.
+     */
+    public static function runPending( $say = null )
+    {
+        $dir = self::queueDir();
+        if ( !is_dir( $dir ) )
+        {
+            @mkdir( $dir, 0775, true );
+        }
+        file_put_contents( $dir . '/.service', json_encode( array( 'time' => time(), 'user' => expAppStoreNodes::currentUser(), 'host' => php_uname( 'n' ) ) ) );
+        $done = 0;
+        for ( $round = 0; $round < 50; $round++ )
+        {
+            $files = glob( $dir . '/*.run' ) ?: array();
+            if ( !$files )
+            {
+                break;
+            }
+            sort( $files );
+            foreach ( $files as $file )
+            {
+                $id = basename( $file, '.run' );
+                @unlink( $file );
+                $run = self::fetch( $id );
+                if ( !$run || $run->data['status'] !== 'queued' )
+                {
+                    continue;
+                }
+                if ( $say )
+                {
+                    call_user_func( $say, 'Run ' . $id . ': ' . $run->data['label'] );
+                }
+                $run->execute();
+                $done++;
+            }
+        }
+        return $done;
     }
 
     protected static function currentLogin()

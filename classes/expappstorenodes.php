@@ -33,7 +33,21 @@ class expAppStoreNodes
             $cluster = expClusterHosts::fromINI();
             if ( $cluster->hosts() )
             {
-                return array( 'hosts' => $cluster->hosts(), 'settings' => $cluster->settings(), 'errors' => $cluster->errors(), 'cluster' => true );
+                // a step for the user that runs it already needs no sudo (which that user may not be allowed)
+                $me = self::currentUser();
+                $hosts = $cluster->hosts();
+                foreach ( $hosts as $name => $host )
+                {
+                    if ( $host['user'] === $me )
+                    {
+                        $hosts[$name]['user'] = '';
+                    }
+                    if ( $host['deploy_user'] === $me )
+                    {
+                        $hosts[$name]['deploy_user'] = '';
+                    }
+                }
+                return array( 'hosts' => $hosts, 'settings' => $cluster->settings(), 'errors' => $cluster->errors(), 'cluster' => true );
             }
         }
         $php = self::phpBinary();
@@ -45,6 +59,45 @@ class expAppStoreNodes
         return array( 'hosts' => array( 'local' => $host ),
                       'settings' => array( 'connect_timeout' => 20, 'timeout' => 3600, 'mode' => 'sequential', 'ssh_options' => array() ),
                       'errors' => array(), 'cluster' => false );
+    }
+
+    /** The system user this PHP process runs as */
+    public static function currentUser()
+    {
+        if ( function_exists( 'posix_getpwuid' ) && function_exists( 'posix_geteuid' ) )
+        {
+            $info = posix_getpwuid( posix_geteuid() );
+            if ( $info )
+            {
+                return (string)$info['name'];
+            }
+        }
+        return (string)get_current_user();
+    }
+
+    /**
+     * Why this process cannot run a run's steps itself, '' when it can: a node reached over ssh, or a step to run as
+     * another user (sudo), needs the root-run App Store runner service (doc/INSTALLING_APPS.md); the site user of a
+     * web request has neither the ssh keys nor the sudo rights, and gets none.
+     */
+    public static function privilegeNeed( array $nodes )
+    {
+        if ( self::currentUser() === 'root' )
+        {
+            return '';
+        }
+        foreach ( $nodes['hosts'] as $name => $host )
+        {
+            if ( $host['ssh'] !== 'local' )
+            {
+                return 'the node ' . $name . ' is reached over ssh (' . $host['ssh'] . ')';
+            }
+            if ( $host['user'] !== '' )
+            {
+                return 'the node ' . $name . ' runs its steps as ' . $host['user'];
+            }
+        }
+        return '';
     }
 
     /** The PHP binary for a local node: ezupdate's choice when it is installed, else the one running */

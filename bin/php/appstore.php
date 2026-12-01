@@ -17,6 +17,7 @@
  *   php extension/exp_app_store/bin/php/appstore.php runs [--json]
  *   php extension/exp_app_store/bin/php/appstore.php log <run>
  *   php extension/exp_app_store/bin/php/appstore.php run <run>               run a queued run (a worker, by hand)
+ *   php extension/exp_app_store/bin/php/appstore.php run-pending              the runs queued for the runner service (its unit runs it)
  *   php extension/exp_app_store/bin/php/appstore.php snapshot                the cache into share/snapshot (static mode)
  *   php extension/exp_app_store/bin/php/appstore.php apply <spec>            the node step of a run (not typed by hand)
  *
@@ -180,6 +181,12 @@ switch ( $command )
         }
         $exit = $run->execute() ? 0 : 1;
         $cli->output( $run->log() );
+        break;
+
+    case 'run-pending':
+        // the App Store runner service (share/systemd/exp-appstore-runner@.service), as root
+        $done = expAppStoreRun::runPending( function ( $line ) use ( $cli ) { $cli->output( $line ); } );
+        $cli->output( 'PASS ' . $done . ' queued run(s) done' );
         break;
 
     case 'runs':

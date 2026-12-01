@@ -1,0 +1,15 @@
+# The App Store runner service of one installation: an install, update or rollback started in the admin leaves a
+# trigger file in <root>/var/appstore-queue; this starts exp-appstore-runner@<instance>.service, which runs it as
+# root (the steps as each node's user, the other nodes over root's ssh, as exp:cluster:run does). %i is the
+# installation's root, escaped (systemd-escape --path).
+#
+#   cp share/systemd/exp-appstore-runner@.* /etc/systemd/system/ && systemctl daemon-reload
+#   systemctl enable --now exp-appstore-runner@$(systemd-escape --path /var/www/vhosts/example.com/doc/example.com).path
+[Unit]
+Description=Exponential App Store: start the runs queued in /%I/var/appstore-queue
+
+[Path]
+PathExistsGlob=/%I/var/appstore-queue/*.run
+
+[Install]
+WantedBy=paths.target

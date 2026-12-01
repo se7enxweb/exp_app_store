@@ -6,12 +6,13 @@
         <p class="a4-pagehead-sub">{'How the App Store of this site is set up.'|i18n( 'extension/exp_app_store' )}</p>
     </div>
 </header>
+{if $data.blocked}<div class="a4-notice is-warn" role="status">{$data.blocked|wash}</div>{/if}
 <ul class="a4-cards a4-appstore-cards">
     <li class="a4-card"><div class="a4-card-head"><h2 class="a4-card-title">{'App Store'|i18n( 'extension/exp_app_store' )}</h2></div>
         <div class="a4-card-body"><dl class="a4-facts is-rows">
             <div><dt>{'Version'|i18n( 'extension/exp_app_store' )}</dt><dd>exp_app_store {$data.version|wash}</dd></div>
             <div><dt>{'Mode'|i18n( 'extension/exp_app_store' )}</dt><dd>{$data.mode|wash}</dd></div>
-            <div><dt>{'Runs go'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $data.runner|eq( 'expqueue' )}{'to the job queue (expqueue)'|i18n( 'extension/exp_app_store' )}{else}{'within the request'|i18n( 'extension/exp_app_store' )}{/if}</dd></div>
+            <div><dt>{'Runs go'|i18n( 'extension/exp_app_store' )}</dt><dd>{switch match=$data.runner}{case match='service'}{'to the App Store runner service'|i18n( 'extension/exp_app_store' )}{if $data.service} ({$data.service.user|wash}@{$data.service.host|wash}, {'last start'|i18n( 'extension/exp_app_store' )} {$data.service.time|l10n( 'shortdatetime' )}){/if}{/case}{case match='expqueue'}{'to the job queue (expqueue)'|i18n( 'extension/exp_app_store' )}{/case}{case match='blocked'}<span class="a4-badge is-warn">{'nowhere yet'|i18n( 'extension/exp_app_store' )}</span>{/case}{case}{'within the request'|i18n( 'extension/exp_app_store' )}{/case}{/switch}</dd></div>
             <div><dt>{'You may install'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $data.can_install}{'yes (appstore/install)'|i18n( 'extension/exp_app_store' )}{else}{'no: appstore/install is needed'|i18n( 'extension/exp_app_store' )}{/if}</dd></div>
         </dl></div></li>
     <li class="a4-card"><div class="a4-card-head"><h2 class="a4-card-title">{'Install settings'|i18n( 'extension/exp_app_store' )}</h2></div>
