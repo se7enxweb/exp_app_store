@@ -191,9 +191,40 @@ class expAppStoreRun
             'rolled_back_by' => '',
         ) );
         $run->store();
-        file_put_contents( self::logFile( $id ), '' );
+        $run->write( '' );
         self::prune();
         return $run;
+    }
+
+    /**
+     * Where runs live: the database (the kernel's key/value table ezsite_data, rows appstore.run.<id> and
+     * appstore.log.<id>), which every node and the queue's worker share, so a run started on one node and run by a
+     * worker on another is the same run. The unit tests (no kernel) use <var>/appstore/runs instead. Runs from before
+     * this version, kept as files on the node that started them, are still read there.
+     */
+    protected static function inDatabase()
+    {
+        return expAppStore::$settings === null && class_exists( 'eZSiteData' ) && class_exists( 'eZDB' );
+    }
+
+    protected static function row( $name )
+    {
+        $row = eZSiteData::fetchByName( $name );
+        return $row instanceof eZSiteData ? $row : null;
+    }
+
+    protected static function save( $name, $value )
+    {
+        $row = self::row( $name );
+        if ( $row )
+        {
+            $row->setAttribute( 'value', $value );
+        }
+        else
+        {
+            $row = eZSiteData::create( $name, $value );
+        }
+        $row->store();
     }
 
     public static function fetch( $id )
@@ -201,6 +232,17 @@ class expAppStoreRun
         if ( !self::isId( $id ) )
         {
             return null;
+        }
+        if ( self::inDatabase() )
+        {
+            $row = self::row( 'appstore.run.' . $id );
+            $data = $row ? json_decode( (string)$row->attribute( 'value' ), true ) : null;
+            if ( is_array( $data ) )
+            {
+                $run = new self( $data );
+                $run->syncQueueState();
+                return $run;
+            }
         }
         $data = expAppStore::readJson( self::directory() . '/' . $id . '.json' );
         return $data ? new self( $data ) : null;
@@ -213,13 +255,31 @@ class expAppStoreRun
      */
     public static function fetchList( $limit = 50, $package = '' )
     {
-        $files = glob( self::directory() . '/*.json' ) ?: array();
-        rsort( $files );
-        $runs = array();
-        foreach ( $files as $file )
+        $all = array();
+        if ( self::inDatabase() )
+        {
+            foreach ( eZSiteData::fetchList( 'appstore.run.*', 0, 100000 ) as $row )
+            {
+                $data = json_decode( (string)$row->attribute( 'value' ), true );
+                if ( is_array( $data ) && isset( $data['id'] ) )
+                {
+                    $all[$data['id']] = $data;
+                }
+            }
+        }
+        foreach ( glob( self::directory() . '/*.json' ) ?: array() as $file )
         {
             $data = expAppStore::readJson( $file );
-            if ( $data && ( $package === '' || $data['package'] === $package ) )
+            if ( $data && isset( $data['id'] ) && !isset( $all[$data['id']] ) )
+            {
+                $all[$data['id']] = $data;
+            }
+        }
+        krsort( $all );
+        $runs = array();
+        foreach ( $all as $data )
+        {
+            if ( $package === '' || $data['package'] === $package )
             {
                 $runs[] = $data;
                 if ( count( $runs ) >= $limit )
@@ -238,17 +298,83 @@ class expAppStoreRun
 
     public function log()
     {
+        if ( self::inDatabase() )
+        {
+            $row = self::row( 'appstore.log.' . $this->data['id'] );
+            if ( $row )
+            {
+                return (string)$row->attribute( 'value' );
+            }
+        }
         return is_file( self::logFile( $this->data['id'] ) ) ? (string)file_get_contents( self::logFile( $this->data['id'] ) ) : '';
     }
 
     public function store()
     {
+        if ( self::inDatabase() )
+        {
+            self::save( 'appstore.run.' . $this->data['id'], json_encode( $this->data, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
+            return true;
+        }
         return expAppStore::writeJson( self::directory() . '/' . $this->data['id'] . '.json', $this->data );
     }
 
     public function write( $text )
     {
+        if ( self::inDatabase() )
+        {
+            self::save( 'appstore.log.' . $this->data['id'], $this->log() . $text );
+            return;
+        }
+        $dir = self::directory();
+        if ( !is_dir( $dir ) )
+        {
+            @mkdir( $dir, 0775, true );
+        }
         file_put_contents( self::logFile( $this->data['id'] ), $text, FILE_APPEND );
+    }
+
+    /**
+     * A queued run whose expqueue job ended without running it (the job is dead or cancelled) becomes failed, with
+     * the queue's reason in its log: a page never shows "waiting" for a job that will not come.
+     */
+    public function syncQueueState()
+    {
+        if ( !in_array( $this->data['status'], array( 'queued', 'running' ), true ) || empty( $this->data['queue_job'] ) || !class_exists( 'expQueue' ) )
+        {
+            return;
+        }
+        try
+        {
+            $job = expQueue::fetch( $this->data['queue_job'] );
+        }
+        catch ( Exception $e )
+        {
+            return;
+        }
+        if ( !$job )
+        {
+            return;
+        }
+        $state = (string)$job->attribute( 'state' );
+        if ( !in_array( $state, array( 'dead', 'cancelled' ), true ) )
+        {
+            return;
+        }
+        $reason = '';
+        foreach ( array( 'last_error', 'error', 'error_message' ) as $attribute )
+        {
+            if ( $job->hasAttribute( $attribute ) && (string)$job->attribute( $attribute ) !== '' )
+            {
+                $reason = (string)$job->attribute( $attribute );
+                break;
+            }
+        }
+        $this->data['status'] = 'failed';
+        $this->data['finished'] = time();
+        $this->data['progress']['message'] = 'The job queue gave up: ' . ( $reason !== '' ? $reason : $state );
+        $this->write( "\nFAIL the job queue marked the job " . $this->data['queue_job'] . ' ' . $state . ( $reason !== '' ? ': ' . $reason : '' ) . "\n" );
+        $this->store();
     }
 
     /**
@@ -262,6 +388,10 @@ class expAppStoreRun
         if ( $this->data['status'] !== 'queued' )
         {
             return $this->data['status'] === 'finished';
+        }
+        if ( !is_dir( self::directory() ) )
+        {
+            @mkdir( self::directory(), 0775, true );
         }
         $lock = fopen( self::directory() . '/.lock', 'c' );
         if ( !$lock || !flock( $lock, LOCK_EX | LOCK_NB ) )
@@ -483,6 +613,27 @@ class expAppStoreRun
         {
             @unlink( $file );
             @unlink( substr( $file, 0, -5 ) . '.log' );
+        }
+        if ( self::inDatabase() )
+        {
+            $rows = eZSiteData::fetchList( 'appstore.run.*', 0, 100000 );
+            $names = array();
+            foreach ( $rows as $row )
+            {
+                $names[] = substr( (string)$row->attribute( 'name' ), strlen( 'appstore.run.' ) );
+            }
+            rsort( $names );
+            foreach ( array_slice( $names, $keep ) as $id )
+            {
+                foreach ( array( 'appstore.run.', 'appstore.log.' ) as $prefix )
+                {
+                    $row = self::row( $prefix . $id );
+                    if ( $row )
+                    {
+                        $row->remove();
+                    }
+                }
+            }
         }
     }
 }
