@@ -1,0 +1,187 @@
+<?php
+/**
+ * File containing the expAppStoreNodes class.
+ *
+ * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+ * @license GNU General Public License v2.0 (or any later version)
+ * @package exp_app_store
+ */
+
+/**
+ * The nodes an install runs on: the hosts of settings/cluster.ini ([ClusterSettings] HostList[] and the
+ * [Host_<name>] blocks, read by the kernel's expClusterHosts, the same hosts exp:cluster:run and exp:cluster:deploy
+ * use). A site without cluster.ini, or a kernel without expClusterHosts, has one node: this installation, run
+ * locally.
+ *
+ * Each node gets the same steps (expClusterRemote): the App Store's node step (appstore.php apply), then the
+ * kernel's deploy of that host (expClusterOperations::deploySteps(): exp:velocity deploy with the host's
+ * DeployOptions[], --no-velocity on an fpm host), which regenerates the autoloads, clears the caches, reloads
+ * PHP-FPM and restarts Velocity where the node runs it.
+ */
+class expAppStoreNodes
+{
+    /** @var callable|null replaces the transport in the tests (expClusterRemote::setRunner) */
+    public static $runner = null;
+
+    /**
+     * @return array hash hosts (name => host), settings, errors, cluster (bool: from cluster.ini)
+     */
+    public static function load()
+    {
+        if ( class_exists( 'expClusterHosts' ) && expAppStore::setting( 'Install', 'AllNodes', 'enabled' ) === 'enabled' )
+        {
+            $cluster = expClusterHosts::fromINI();
+            if ( $cluster->hosts() )
+            {
+                return array( 'hosts' => $cluster->hosts(), 'settings' => $cluster->settings(), 'errors' => $cluster->errors(), 'cluster' => true );
+            }
+        }
+        $php = self::phpBinary();
+        $host = array(
+            'name' => 'local', 'ssh' => 'local', 'port' => 0, 'root' => expAppStore::root(), 'php' => $php,
+            'user' => '', 'deploy_user' => '', 'engine' => self::localEngine(), 'deploy_options' => array(),
+            'allow_root_user' => true,
+        );
+        return array( 'hosts' => array( 'local' => $host ),
+                      'settings' => array( 'connect_timeout' => 20, 'timeout' => 3600, 'mode' => 'sequential', 'ssh_options' => array() ),
+                      'errors' => array(), 'cluster' => false );
+    }
+
+    /** The PHP binary for a local node: ezupdate's choice when it is installed, else the one running */
+    public static function phpBinary()
+    {
+        if ( class_exists( 'eZUpdateManager' ) )
+        {
+            $php = eZUpdateManager::getInstance()->phpBinary();
+            if ( $php )
+            {
+                return $php;
+            }
+        }
+        return PHP_SAPI === 'cli' && PHP_BINARY !== '' ? PHP_BINARY : PHP_BINDIR . '/php';
+    }
+
+    /** velocity when this installation runs Velocity ([Install] LocalEngine, else velocity.ini says so), else fpm */
+    protected static function localEngine()
+    {
+        $engine = (string)expAppStore::setting( 'Install', 'LocalEngine', '' );
+        return in_array( $engine, array( 'fpm', 'velocity' ), true ) ? $engine : 'fpm';
+    }
+
+    /**
+     * The steps of one node for a run: the App Store step, then the deploy (when [Install] Deploy is enabled and the
+     * kernel has expClusterOperations).
+     *
+     * @param array $host
+     * @param array $spec the run's specification (expAppStoreRun::spec())
+     */
+    public static function steps( array $host, array $spec )
+    {
+        $encoded = rtrim( strtr( base64_encode( json_encode( $spec ) ), '+/', '-_' ), '=' );
+        $steps = array( array(
+            'label' => self::label( $spec ),
+            'shell' => '"$1" extension/exp_app_store/bin/php/appstore.php apply ' . $encoded . ' $2',
+        ) );
+        if ( expAppStore::setting( 'Install', 'Deploy', 'enabled' ) === 'enabled' && class_exists( 'expClusterOperations' ) )
+        {
+            $steps = array_merge( $steps, expClusterOperations::deploySteps( $host, self::deployOptions( $spec ) ) );
+        }
+        return $steps;
+    }
+
+    /** Options of exp:velocity deploy for a run: --kernel when the kernel package itself changes */
+    protected static function deployOptions( array $spec )
+    {
+        $options = array();
+        foreach ( (array)expAppStore::setting( 'Install', 'DeployOptions', array() ) as $option )
+        {
+            if ( preg_match( '/^--[a-z][a-z0-9-]*$/', (string)$option ) )
+            {
+                $options[] = (string)$option;
+            }
+        }
+        return $options;
+    }
+
+    public static function label( array $spec )
+    {
+        switch ( $spec['action'] )
+        {
+            case 'rollback':
+                return 'roll back run ' . $spec['of'];
+            case 'update':
+                return 'update ' . $spec['package'] . ' to ' . $spec['version'] . ' (' . $spec['method'] . ')';
+            default:
+                return 'install ' . $spec['package'] . ' ' . $spec['version'] . ' (' . $spec['method'] . ')';
+        }
+    }
+
+    /**
+     * Runs the steps on one node.
+     *
+     * @return array the host's result (expClusterRemote::run(): ok, exit, ms, steps)
+     */
+    public static function runOn( array $nodes, $name, array $steps )
+    {
+        if ( !class_exists( 'expClusterRemote' ) )
+        {
+            return self::runLocally( $nodes['hosts'][$name], $steps );
+        }
+        $remote = new expClusterRemote( $nodes['settings'] );
+        if ( self::$runner !== null )
+        {
+            expClusterRemote::setRunner( self::$runner );
+        }
+        try
+        {
+            $results = $remote->run( array( $name => $nodes['hosts'][$name] ), array( $name => $steps ) );
+        }
+        finally
+        {
+            if ( self::$runner !== null )
+            {
+                expClusterRemote::setRunner( null );
+            }
+        }
+        return $results[$name];
+    }
+
+    /**
+     * A kernel without expClusterRemote: the steps with sh -c here, as the user running this.
+     */
+    protected static function runLocally( array $host, array $steps )
+    {
+        $started = microtime( true );
+        $result = array( 'host' => $host['name'], 'ok' => true, 'exit' => 0, 'ms' => 0, 'steps' => array() );
+        foreach ( $steps as $step )
+        {
+            $t = microtime( true );
+            $command = array( 'sh', '-c', 'cd "$0" && ' . ( isset( $step['shell'] ) ? $step['shell'] : 'exec "$1" bin/php/console "$@"' ), $host['root'], $host['php'], '--allow-root-user' );
+            $pipes = array();
+            $process = proc_open( $command, array( 0 => array( 'pipe', 'r' ), 1 => array( 'pipe', 'w' ), 2 => array( 'pipe', 'w' ) ), $pipes, $host['root'] );
+            if ( !is_resource( $process ) )
+            {
+                $result['steps'][] = array( 'label' => $step['label'], 'exit' => -1, 'stdout' => '', 'stderr' => 'could not start', 'ms' => 0 );
+                $result['ok'] = false;
+                $result['exit'] = -1;
+                break;
+            }
+            fclose( $pipes[0] );
+            $stdout = stream_get_contents( $pipes[1] );
+            $stderr = stream_get_contents( $pipes[2] );
+            fclose( $pipes[1] );
+            fclose( $pipes[2] );
+            $exit = proc_close( $process );
+            $result['steps'][] = array( 'label' => $step['label'], 'exit' => $exit, 'stdout' => (string)$stdout, 'stderr' => (string)$stderr,
+                                        'ms' => (int)round( ( microtime( true ) - $t ) * 1000 ) );
+            if ( $exit !== 0 )
+            {
+                $result['ok'] = false;
+                $result['exit'] = $exit;
+                break;
+            }
+        }
+        $result['ms'] = (int)round( ( microtime( true ) - $started ) * 1000 );
+        return $result;
+    }
+}

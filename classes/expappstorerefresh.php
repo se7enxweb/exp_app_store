@@ -1,0 +1,96 @@
+<?php
+/**
+ * File containing the expAppStoreRefresh class.
+ *
+ * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
+ * @license GNU General Public License v2.0 (or any later version)
+ * @package exp_app_store
+ */
+
+/**
+ * The refresh the systemd timer runs (share/systemd/exp-appstore-refresh.timer, bin/php/appstore.php refresh): every
+ * source's catalogue, the newest release of every installed app, the detail and release notes of the featured and
+ * installed apps, asked again so the pages read fresh answers from the cache and never wait for the network.
+ */
+class expAppStoreRefresh
+{
+    /**
+     * @param callable|null $say gets a line per step
+     * @return array catalogue (apps), checked (installed packages), details (app pages), errors
+     */
+    public static function run( $say = null )
+    {
+        $report = array( 'catalogue' => 0, 'checked' => 0, 'details' => 0, 'errors' => array() );
+        $tell = function ( $line ) use ( $say ) { if ( $say ) call_user_func( $say, $line ); };
+
+        foreach ( expAppStoreSources::all() as $id => $source )
+        {
+            $apps = $source->catalogue( true );
+            $report['catalogue'] += count( $apps );
+            $tell( sprintf( 'source %s: %d apps%s', $id, count( $apps ), expAppStoreHttp::$error ? ' (' . expAppStoreHttp::$error . ')' : '' ) );
+            if ( !$apps && expAppStoreHttp::$error )
+            {
+                $report['errors'][] = $id . ': ' . expAppStoreHttp::$error;
+            }
+        }
+        foreach ( expAppStoreSources::$errors as $error )
+        {
+            $report['errors'][] = $error;
+        }
+
+        $library = new expAppStoreLibrary();
+        $result = expAppStoreUpdates::check( $library->rows(), null, true );
+        $report['checked'] = count( $result['rows'] );
+        $tell( sprintf( 'installed: %d checked, %d update(s)', $report['checked'], $result['counts']['update'] ) );
+
+        $names = array_merge( (array)expAppStore::setting( 'Featured', 'Apps', array() ), array_keys( $result['rows'] ) );
+        $catalogue = expAppStoreSources::catalogue();
+        foreach ( array_unique( $names ) as $name )
+        {
+            if ( !isset( $catalogue[$name] ) )
+            {
+                continue;
+            }
+            $app = expAppStoreSources::app( $name, '', true );
+            if ( $app )
+            {
+                $report['details']++;
+                if ( $app['latest'] !== '' )
+                {
+                    expAppStoreGitHub::releases( $app['repository'], true );
+                }
+            }
+        }
+        $tell( sprintf( 'app pages: %d', $report['details'] ) );
+        expAppStore::writeJson( expAppStore::runDir() . '/refresh.json', array( 'time' => time(), 'report' => $report ) );
+        return $report;
+    }
+
+    /**
+     * Copies the cache into share/snapshot of the extension, the offline data of static mode. Returns the count.
+     */
+    public static function snapshot()
+    {
+        $dir = expAppStore::snapshotDir();
+        if ( !is_dir( $dir ) )
+        {
+            mkdir( $dir, 0775, true );
+        }
+        // the catalogue (vendor lists and their search pages) and the featured apps' pages: what Discover, the
+        // categories and the featured apps need, small enough to ship with the extension
+        $featured = array_map( 'preg_quote', (array)expAppStore::setting( 'Featured', 'Apps', array() ) );
+        $keep = '#/packages/list\.json\?vendor=|/search\.json\?q=[a-z0-9_.-]+&per_page=100&page='
+              . ( $featured ? '|/packages/(' . implode( '|', $featured ) . ')\.json$|/p2/(' . implode( '|', $featured ) . ')\.json$' : '' ) . '#';
+        $count = 0;
+        foreach ( glob( expAppStore::cacheDir() . '/*/*.json' ) ?: array() as $file )
+        {
+            $data = expAppStore::readJson( $file );
+            if ( $data && isset( $data['data'], $data['url'] ) && preg_match( $keep, $data['url'] ) )
+            {
+                expAppStore::writeJson( $dir . '/' . basename( $file ), array( 'url' => $data['url'], 'data' => $data['data'] ) );
+                $count++;
+            }
+        }
+        return $count;
+    }
+}

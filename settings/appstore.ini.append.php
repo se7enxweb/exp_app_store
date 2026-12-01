@@ -1,0 +1,162 @@
+<?php /* #?ini charset="utf-8"?
+
+# The Exponential App Store (extension/exp_app_store). doc/CONFIGURATION.md explains every setting.
+
+[AppStore]
+# dynamic: the pages read the sources below (Packagist.org by default) and what this site has installed.
+# static: the same pages from the offline snapshot in share/snapshot/ (no network; for demonstrations and tests).
+# The address part (mode)/static or (mode)/dynamic overrides this for one request.
+Mode=dynamic
+# The screens appstore/view/<page> accepts.
+Pages[]
+Pages[]=discover
+Pages[]=library
+Pages[]=downloads
+Pages[]=sources
+Pages[]=updates
+Pages[]=categories
+Pages[]=history
+Pages[]=history-detail
+Pages[]=app-detail
+Pages[]=develop
+Pages[]=information
+# Apps per page of a search or a category.
+PerPage=24
+
+[Cache]
+# Where the answers of the sources are kept. Empty: <cache directory>/appstore (var/<site>/cache/appstore),
+# which "Clear all" and bin/php/ezcache.php --clear-id=appstore empty. A relative path is below the installation
+# root; an absolute one is used as it is.
+Directory=
+# Seconds an answer is used before it is asked again, per kind. A page never waits for a refresh when an
+# older answer exists and the source does not answer: the older answer is shown, marked stale.
+TTL[]
+TTL[search]=3600
+TTL[vendor]=21600
+TTL[package]=21600
+TTL[releases]=21600
+# Seconds a source may take to answer one request.
+Timeout=12
+
+[Sources]
+# The sources the App Store reads, in this order. Each has a [Source_<id>] block. Type=packagist is built in;
+# a new type is a class extending expAppStoreSource, named in [SourceTypes].
+SourceList[]
+SourceList[]=packagist
+
+[SourceTypes]
+Types[]
+Types[packagist]=expAppStorePackagistSource
+Types[composer]=expAppStoreComposerRepositorySource
+
+[Source_packagist]
+Type=packagist
+Name=Packagist.org
+URL=https://packagist.org
+# The metadata of every version (Composer v2).
+RepoURL=https://repo.packagist.org
+# The vendors whose packages make the store's catalogue, first one first. Search covers all of Packagist.
+Vendors[]
+Vendors[]=se7enxweb
+# The package types the catalogue lists (empty: every type).
+Types[]
+Types[]=ezpublish-legacy-extension
+Types[]=ezpublish-legacy
+Types[]=library
+Types[]=metapackage
+Types[]=project
+
+# A private Composer repository (Satis, Private Packagist, packages.exponential.earth later): packages.json and
+# the p2/ files. Not listed in SourceList[] until it is set up.
+#[Source_private]
+#Type=composer
+#Name=Our packages
+#URL=https://packages.example.com
+# The name of a secret in the kernel's secret store (Setup > Secrets) holding the HTTP token; never the token.
+#TokenSecret=appstore_private_token
+
+[GitHub]
+# Release notes come from the GitHub releases of a package whose repository is on github.com.
+API=https://api.github.com
+# The name of a secret (Setup > Secrets) holding a GitHub token, for the higher rate limit and private
+# repositories. Empty: unauthenticated (60 requests an hour, answers cached).
+TokenSecret=
+
+[Featured]
+# Apps shown first on Discover (the rest is ordered by downloads).
+Apps[]
+Apps[]=se7enxweb/exp_request_shield
+Apps[]=se7enxweb/ezupdate
+Apps[]=se7enxweb/git_manager
+Apps[]=se7enxweb/expqueue
+Apps[]=se7enxweb/eztags
+Apps[]=se7enxweb/xrowmetadata
+
+[Categories]
+# Category identifier=Label. An app belongs to the first category one of whose keywords is in its name,
+# description or Packagist keywords; else to the category of its package type.
+List[]
+List[content]=Content and editing
+List[layouts]=Layouts and design
+List[media]=Media and images
+List[search]=Search and SEO
+List[commerce]=Commerce
+List[newsletter]=Newsletter and mail
+List[security]=Security and users
+List[data]=Import, export and data
+List[developer]=Developer tools
+List[operations]=Operations and updates
+List[extensions]=Other extensions
+List[libraries]=Libraries
+List[projects]=Projects and kernels
+Keywords[]
+Keywords[content]=content;editor;xml;ezoe;richtext;autosave;tags;eztags;selection;binaryfile;birthday;class;owner;powercontent
+Keywords[layouts]=layout;theme;design;template;block;zone;flow;ezflow;ezwebin;demo;menu
+Keywords[media]=image;media;video;gallery;upload;multiupload;ezie;gmap;map;location
+Keywords[search]=search;seo;sitemap;metadata;solr;find;statistics;analytics
+Keywords[commerce]=shop;paypal;payment;commerce;cart;order;coupon;checkout
+Keywords[newsletter]=newsletter;mail;syndication;rss;feed
+Keywords[security]=security;shield;captcha;recaptcha;hcaptcha;2fa;authentication;login;password;ldap;sso;oauth
+Keywords[data]=import;export;csv;extract;sqli;migration;odf;data
+Keywords[developer]=developer;debug;code;api;rest;graphql;query;console;components;translator
+Keywords[operations]=update;git;backup;queue;cron;cache;cluster;deploy;velocity;installer;server
+TypeCategory[]
+TypeCategory[ezpublish-legacy-extension]=extensions
+TypeCategory[library]=libraries
+TypeCategory[metapackage]=libraries
+TypeCategory[project]=projects
+TypeCategory[ezpublish-legacy]=projects
+
+[Install]
+# How an app is installed, updated and rolled back (doc/INSTALLING_APPS.md):
+#   composer: composer require of the exact version, with a snapshot of composer.json and composer.lock taken
+#             before (ezupdate), so a rollback restores both and runs composer install;
+#   git:      a clone of the package's repository at the release tag in extension/<name> (git_manager), so a
+#             rollback checks out the commit that was there before.
+DefaultMethod=composer
+Methods[]
+Methods[]=composer
+Methods[]=git
+# Local changes in a git working copy or a package installed from source: refuse (stop the run) or stash
+# (git stash, kept in that repository, listed in the run's log).
+LocalChanges=refuse
+# Every node of the site (settings/cluster.ini [ClusterSettings] HostList[]) runs the same step, one after the
+# other; a site without cluster.ini runs it here only. A failure on one node rolls back the nodes done before.
+AllNodes=enabled
+# After the step on each node: autoloads, caches; then exp:cluster:deploy (or exp:velocity deploy here), which
+# reloads PHP-FPM and restarts Velocity where a node runs it.
+Deploy=enabled
+# More options of that deploy, e.g. --packer.
+DeployOptions[]
+# fpm or velocity: how this installation is served, for a site without cluster.ini hosts (one local node).
+LocalEngine=fpm
+# expqueue: the run is a job of the queue when extension/expqueue is active; sync: the run happens within the
+# request (long runs may need a higher max_execution_time).
+Runner=auto
+# Finished runs (history, logs) kept.
+KeepRuns=200
+# The name of a secret (Setup > Secrets) holding an SSH key or token for private git repositories, per host:
+# KeySecret[github.com]=appstore_github_deploy_key
+KeySecret[]
+
+*/ ?>
