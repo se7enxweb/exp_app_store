@@ -2,7 +2,7 @@
 <header class="a4-pagehead a4-appstore-head">
     <div class="a4-pagehead-main">
         <h1 class="a4-pagehead-title">{'Sources'|i18n( 'extension/exp_app_store' )}</h1>
-        <p class="a4-pagehead-sub">{'Where the apps come from: appstore.ini [Sources] SourceList[] and one [Source_<id>] block each.'|i18n( 'extension/exp_app_store' )}</p>
+        <p class="a4-pagehead-sub">{'Where the apps come from: appstore.ini [Sources] SourceList[] and one [Source_ID] block each.'|i18n( 'extension/exp_app_store' )}</p>
     </div>
 </header>
 {foreach $data.errors as $as_error}<div class="a4-notice is-bad">{$as_error|wash}</div>{/foreach}
@@ -28,7 +28,7 @@
     <h2 class="a4-h2" id="sources-cache">{'Cache and refresh'|i18n( 'extension/exp_app_store' )}</h2>
     <dl class="a4-facts is-rows">
         <div><dt>{'Cache'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-appstore-mono">{$data.cache.dir|wash}</code>, {$data.cache.files} {'answers'|i18n( 'extension/exp_app_store' )}{if $data.cache.newest}, {'newest'|i18n( 'extension/exp_app_store' )} {$data.cache.newest|l10n( 'shortdatetime' )}{/if}</dd></div>
-        <div><dt>{'Kept for'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $data.ttl as $as_kind => $as_seconds sequence array( '', ', ' ) as $as_sep}{$as_sep}{$as_kind|wash} {$as_seconds|div( 60 )|round} min{/foreach}</dd></div>
+        <div><dt>{'Kept for'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $data.ttl as $as_kind => $as_seconds}{delimiter}, {/delimiter}{$as_kind|wash} {$as_seconds|div( 60 )|round} min{/foreach}</dd></div>
         <div><dt>{'Last refresh'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $data.refresh}{$data.refresh.time|l10n( 'shortdatetime' )}: {$data.refresh.report.catalogue} {'apps'|i18n( 'extension/exp_app_store' )}, {$data.refresh.report.checked} {'installed checked'|i18n( 'extension/exp_app_store' )}, {$data.refresh.report.errors|count} {'errors'|i18n( 'extension/exp_app_store' )}{else}{'not yet'|i18n( 'extension/exp_app_store' )}{/if}</dd></div>
         <div><dt>{'Timer'|i18n( 'extension/exp_app_store' )}</dt><dd>{'extension/exp_app_store/share/systemd: exp-appstore-refresh@.service and .timer (doc/INSTALL.md)'|i18n( 'extension/exp_app_store' )}</dd></div>
     </dl>
