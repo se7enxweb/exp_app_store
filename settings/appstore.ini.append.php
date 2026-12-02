@@ -163,6 +163,10 @@ Attributes[screenshots]=screenshots
 #             before (ezupdate), so a rollback restores both and runs composer install;
 #   git:      a clone of the package's repository at the release tag in extension/<name> (git_manager), so a
 #             rollback checks out the commit that was there before.
+# disabled: the store is browsed, nothing is installed from the administration; every install button and run shows
+# DisabledNote instead (for a site whose nodes an install cannot reach yet). Default: enabled.
+Enabled=enabled
+DisabledNote=
 DefaultMethod=composer
 Methods[]
 Methods[]=composer

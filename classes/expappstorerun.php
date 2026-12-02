@@ -610,6 +610,13 @@ class expAppStoreRun
     /** Why runs are blocked here, for the pages ('' when they are not) */
     public static function blockedReason()
     {
+        // [Install] Enabled=disabled: a site whose nodes an install cannot reach yet (no settings/cluster.ini, a tree
+        // copied to each node) browses the store but installs nothing; the note says why and what to do instead
+        if ( expAppStore::setting( 'Install', 'Enabled', 'enabled' ) === 'disabled' )
+        {
+            $note = trim( (string) expAppStore::setting( 'Install', 'DisabledNote', '' ) );
+            return $note !== '' ? $note : 'Installing from the administration is switched off on this site ([Install] Enabled=disabled).';
+        }
         $nodes = expAppStoreNodes::load();
         $runner = self::runner( $nodes );
         $need = expAppStoreNodes::privilegeNeed( $nodes );

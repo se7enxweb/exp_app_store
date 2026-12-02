@@ -5,6 +5,9 @@
 - Added: curated content (appstore.ini [Curated], expAppStoreCurated): the site's hand-written entries, such as an
   extension directory of content objects, found by package name and shown on the app's page above the sources' data
   and on Discover by their directory category; entries without a package are "not yet packaged". Off by default.
+- Added: appstore.ini [Install] Enabled=disabled with DisabledNote: a site browses the store and installs nothing from
+  the administration (every install button and run shows the note), for sites whose other nodes an install cannot
+  reach yet.
 
 ## 1.0.0 (2026-12-01)
 

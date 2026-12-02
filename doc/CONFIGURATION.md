@@ -59,6 +59,8 @@ shows it; an entry without a package name is listed as "not yet packaged". Off b
 
 | Setting | Meaning |
 |---|---|
+| `Enabled` | `enabled` (default) or `disabled`: the store is browsed but nothing is installed from the administration; every install button and run shows `DisabledNote` (for a site whose other nodes an install cannot reach yet) |
+| `DisabledNote` | the text shown instead of the install buttons when `Enabled=disabled` |
 | `DefaultMethod` | `composer` or `git` |
 | `Methods[]` | the methods the admin may choose |
 | `LocalChanges` | `refuse` (stop) or `stash` (git stash first); the form can choose per run |
