@@ -55,6 +55,10 @@ curated description, screenshots, version, compatibility, link and its directory
 Discover by category. The entries are read with the visibility ignored, so the directory can be hidden once the store
 shows it; an entry without a package name is listed as "not yet packaged". Off by default.
 
+The entries are read once and kept in `<var>/appstore/curated.json` until something below the root changes (its
+`modified_subnode`), the settings change, or `CacheTTL` seconds pass (3600); the refresh builds them again. An app's
+page fetches only its own hand-written text.
+
 ## [Install]
 
 | Setting | Meaning |

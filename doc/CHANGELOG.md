@@ -1,6 +1,23 @@
 # Changelog
 
-## Unreleased
+## 1.0.1 (2026-12-02)
+
+- Fixed: the store renders fast for its visitors: the curated entries are kept in <var>/appstore/curated.json until
+  the directory changes ([Curated] CacheTTL, 3600 s at most) and built by the refresh; an app's page fetches only
+  its own hand-written text. An anonymous visitor no longer gets a session (and its cookie) from the store's view,
+  so a cache can keep its public pages.
+- Fixed: the App Store's script loads again (the view kept the persistent variable the templates fill): the shelf
+  arrows, confirmations, a run's progress and the left column tab work.
+- Added: every table sorts by its column headings, on the server with the view parameters (sort) and (order),
+  keeping the filter and the page; versions by version_compare, dates as dates, counts as numbers.
+- Added: every app in the lists (Categories, search, Downloads, Library) has Open, Install, Update, Remove and its
+  source; Install and Update without a version take the newest stable release.
+- Added: every package the store lists links to its app page; a package no source knows (or a plain local
+  extension, app-detail/(extension)/<dir>) shows a "Not in any source" page instead of an error.
+- Added: the shelves scroll with a slim slider and are dragged with the mouse; Categories has cards and a sortable
+  table; Develop has a "Join the community" section.
+- Fixed: the tables fit their column (no sideways scroll); Discover's banners stay dark in dark mode; package names
+  in the tables are links (an include parameter called name had swallowed them).
 
 - Added: curated content (appstore.ini [Curated], expAppStoreCurated): the site's hand-written entries, such as an
   extension directory of content objects, found by package name and shown on the app's page above the sources' data

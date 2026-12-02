@@ -144,6 +144,9 @@ Enabled=disabled
 RootNodeID=
 RootRemoteID=
 ClassIdentifier=project
+# The entries are kept in <var>/appstore/curated.json until something below the root changes, its settings change,
+# or this many seconds pass (the refresh builds them again)
+CacheTTL=3600
 # The attribute of each role in that class
 Attributes[]
 Attributes[package]=composer
