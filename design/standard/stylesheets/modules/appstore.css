@@ -419,3 +419,8 @@ html .a4-appstore.is-nav-open .a4-appstore-nav { display: flex; }
   border: 1px solid var(--a4-line);
   border-radius: var(--a4-radius-s);
 }
+/* Develop: each step's text is one block beside its number (the steps component lays out the children of a step) */
+.a4-appstore-step-body { flex: 1 1 auto; min-width: 0; }
+.a4-appstore-step-body > p { margin: var(--a4-space-1) 0 0; }
+.a4-appstore-step-body .a4-pre { margin-top: var(--a4-space-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.a4-appstore-community-links { margin-top: var(--a4-space-2); }
