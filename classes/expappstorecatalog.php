@@ -36,6 +36,16 @@ class expAppStoreCatalog
     {
         $installed = self::installed();
         $row = isset( $installed[$app['name']] ) ? $installed[$app['name']] : null;
+        // the catalogue's summaries name no release; the update check (its cached answer) knows the newest one of
+        // what this site has
+        if ( ( !isset( $app['latest'] ) || $app['latest'] === '' ) && $row )
+        {
+            $checked = self::checked();
+            if ( isset( $checked[$app['name']]['latest'] ) )
+            {
+                $app['latest'] = (string)$checked[$app['name']]['latest'];
+            }
+        }
         $app['installed'] = $row ? $row['version'] : '';
         $app['installed_method'] = $row ? $row['method'] : '';
         $app['active'] = $row ? $row['active'] : false;
@@ -151,9 +161,26 @@ class expAppStoreCatalog
         return array( 'apps' => self::markAll( $apps ), 'total_downloads' => $total, 'count' => count( expAppStoreSources::catalogue() ) );
     }
 
+    /** @var array|null name => row of the update check's cached answer */
+    protected static $checked = null;
+
+    /**
+     * name => row of the update check's last answer (updates.json; nothing is fetched), for the newest release.
+     */
+    public static function checked()
+    {
+        if ( self::$checked === null )
+        {
+            $cached = expAppStore::readJson( expAppStore::runDir() . '/updates.json' );
+            self::$checked = $cached && isset( $cached['result']['rows'] ) && is_array( $cached['result']['rows'] ) ? $cached['result']['rows'] : array();
+        }
+        return self::$checked;
+    }
+
     /** Forgets the installed rows (after a run in the same request) */
     public static function reset()
     {
         self::$installed = null;
+        self::$checked = null;
     }
 }

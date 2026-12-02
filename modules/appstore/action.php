@@ -45,10 +45,17 @@ elseif ( $action === 'remove' )
 }
 else
 {
+    // Install or Update from a list sends no version: the newest stable release the app's source names
+    $version = $post( 'Version' );
+    if ( $version === '' && in_array( $action, array( 'install', 'update' ), true ) && expAppStore::isPackageName( strtolower( $post( 'Package' ) ) ) )
+    {
+        $listed = expAppStoreSources::app( strtolower( $post( 'Package' ) ) );
+        $version = $listed && isset( $listed['latest'] ) ? (string)$listed['latest'] : '';
+    }
     $spec = expAppStoreInstaller::complete( array(
         'action'        => $action,
         'package'       => strtolower( $post( 'Package' ) ),
-        'version'       => $post( 'Version' ),
+        'version'       => $version,
         'method'        => $post( 'Method' ),
         'local_changes' => $post( 'LocalChanges' ),
     ) );

@@ -7,14 +7,15 @@
 </header>
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
-    <thead><tr>{include uri='design:appstore/parts/th.tpl' key='rank' label='#' sort=$sort class='a4-num'}{include uri='design:appstore/parts/th.tpl' key='app' label='App'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='downloads' label='Downloads'|i18n( 'extension/exp_app_store' ) sort=$sort class='a4-num'}{include uri='design:appstore/parts/th.tpl' key='here' label='Here'|i18n( 'extension/exp_app_store' ) sort=$sort}</tr></thead>
+    <thead><tr>{include uri='design:appstore/parts/th.tpl' key='rank' label='#' sort=$sort class='a4-num'}{include uri='design:appstore/parts/th.tpl' key='app' label='App'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='downloads' label='Downloads'|i18n( 'extension/exp_app_store' ) sort=$sort class='a4-num'}{include uri='design:appstore/parts/th.tpl' key='here' label='Here'|i18n( 'extension/exp_app_store' ) sort=$sort}<th scope="col" class="a4-end"><span class="a4-sr-only">{'Actions'|i18n( 'extension/exp_app_store' )}</span></th></tr></thead>
     <tbody>
     {foreach $data.apps as $as_app}
     <tr><td class="a4-num">{$as_app.rank}</td>
         <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_app.name title=$as_app.title tint=$as_app.tint}
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_app.name title=$as_app.title}</strong><br /><span class="a4-muted">{$as_app.description|shorten( 90 )|wash}</span></span></span></td>
         <td class="a4-num">{$as_app.downloads_full|wash}</td>
-        <td>{include uri='design:appstore/parts/state.tpl' app=$as_app}</td></tr>
+        <td>{include uri='design:appstore/parts/state.tpl' app=$as_app}</td>
+        <td class="a4-end">{include uri='design:appstore/parts/app_actions.tpl' app=$as_app back=concat( $back, $sort.offset_param )}</td></tr>
     {/foreach}
     </tbody>
 </table>

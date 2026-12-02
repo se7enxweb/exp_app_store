@@ -1,9 +1,12 @@
 {* One app as a card (Discover's shelves, a category, the search results): icon, title, vendor, the description,
-   downloads and what this site has of it. The whole card is the link to the app's page.
-   Parameters: app. *}
-{def $as_parts = $app.name|explode( '/' )}
-<li class="a4-appstore-card">
-    <a class="a4-card a4-appstore-card-link" href={concat( 'appstore/view/app-detail/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )|ezurl}>
+   downloads and what this site has of it; the card is the link to the app's page. With actions (a category, the
+   search results) the card also has the list's buttons below it: Open, Install, Update, Remove and its source
+   (parts/app_actions.tpl), outside the link. Parameters: app, actions (optional), back (with actions). *}
+{def $as_parts = $app.name|explode( '/' )
+     $as_actions = and( is_set( $actions ), $actions )}
+<li class="a4-appstore-card{if $as_actions} has-actions{/if}">
+    {if $as_actions}<div class="a4-card a4-appstore-card-box">{/if}
+    <a class="{if $as_actions|not}a4-card {/if}a4-appstore-card-link" href={concat( 'appstore/view/app-detail/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )|ezurl}>
         {include uri='design:appstore/parts/tile.tpl' name=$app.name title=$app.title tint=$app.tint}
         <span class="a4-appstore-card-title">{$app.title|wash}</span>
         <span class="a4-appstore-card-vendor a4-muted">{$as_parts[0]|wash}</span>
@@ -13,5 +16,6 @@
             {include uri='design:appstore/parts/state.tpl' app=$app}
         </span>
     </a>
+    {if $as_actions}{include uri='design:appstore/parts/app_actions.tpl' app=$app back=$back}</div>{/if}
 </li>
-{undef $as_parts}
+{undef $as_parts $as_actions}

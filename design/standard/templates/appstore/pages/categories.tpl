@@ -33,6 +33,7 @@
         {include uri='design:appstore/parts/th.tpl' key='downloads' label='Downloads'|i18n( 'extension/exp_app_store' ) sort=$sort class='a4-num'}
         {include uri='design:appstore/parts/th.tpl' key='stars' label='Stars'|i18n( 'extension/exp_app_store' ) sort=$sort class='a4-num'}
         <th scope="col">{'Here'|i18n( 'extension/exp_app_store' )}</th>
+        <th scope="col" class="a4-end"><span class="a4-sr-only">{'Actions'|i18n( 'extension/exp_app_store' )}</span></th>
     </tr></thead>
     <tbody>
     {foreach $data.apps as $as_app}
@@ -41,13 +42,14 @@
         <td>{$as_app.vendor|wash}</td>
         <td class="a4-num">{$as_app.downloads_text|wash}</td>
         <td class="a4-num">{$as_app.favers|wash}</td>
-        <td>{include uri='design:appstore/parts/state.tpl' app=$as_app}</td></tr>
+        <td>{include uri='design:appstore/parts/state.tpl' app=$as_app}</td>
+        <td class="a4-end">{include uri='design:appstore/parts/app_actions.tpl' app=$as_app back=concat( $back, $sort.offset_param )}</td></tr>
     {/foreach}
     </tbody>
 </table>
 </div>
 {else}
-{include uri='design:appstore/parts/grid.tpl' apps=$data.apps}
+{include uri='design:appstore/parts/grid.tpl' apps=$data.apps back=concat( $back, $sort.offset_param )}
 {/if}
 {include uri='design:appstore/parts/pager.tpl' base=concat( $sort.base, $sort.param ) offset=$offset per_page=$per_page total=$data.total}
 {else}

@@ -31,7 +31,7 @@
         {include uri='design:appstore/parts/th.tpl' key='method' label='Installed with'|i18n( 'extension/exp_app_store' ) sort=$sort}
         {include uri='design:appstore/parts/th.tpl' key='extension' label='Extension'|i18n( 'extension/exp_app_store' ) sort=$sort}
         {include uri='design:appstore/parts/th.tpl' key='required' label='Required by the site'|i18n( 'extension/exp_app_store' ) sort=$sort}
-        {if $can_install}<th scope="col"><span class="a4-sr-only">{'Remove'|i18n( 'extension/exp_app_store' )}</span></th>{/if}
+        <th scope="col" class="a4-end"><span class="a4-sr-only">{'Actions'|i18n( 'extension/exp_app_store' )}</span></th>
     </tr></thead>
     <tbody>
     {foreach $data.rows as $as_row}
@@ -43,7 +43,7 @@
         <td>{if $as_row.method|eq( 'files' )}<span class="a4-badge is-warn">{'installed as files'|i18n( 'extension/exp_app_store' )}</span>{else}{$as_row.method|wash}{/if}</td>
         <td>{if $as_row.extension}{$as_row.extension|wash} {if $as_row.active}<span class="a4-badge is-ok">{'active'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge">{'off'|i18n( 'extension/exp_app_store' )}</span>{/if}{else}<span class="a4-muted">–</span>{/if}</td>
         <td>{if $as_row.direct}<code class="a4-appstore-mono">{$as_row.constraint|wash}</code>{else}<span class="a4-muted">{'dependency'|i18n( 'extension/exp_app_store' )}</span>{/if}</td>
-        {if $can_install}<td>{if or( $as_row.direct, $as_row.method|ne( 'composer' ) )}{if $as_row.name|begins_with( 'extension:' )}<a class="a4-btn a4-btn-small a4-btn-outline-danger" href={concat( 'appstore/view/remove/(extension)/', $as_row.extension )|ezurl}>{'Remove'|i18n( 'extension/exp_app_store' )}</a>{else}{def $as_split = $as_row.name|explode( '/' )}<a class="a4-btn a4-btn-small a4-btn-outline-danger" href={concat( 'appstore/view/remove/(vendor)/', $as_split[0], '/(package)/', $as_split[1] )|ezurl}>{'Remove'|i18n( 'extension/exp_app_store' )}</a>{undef $as_split}{/if}{/if}</td>{/if}
+        <td class="a4-end">{if $as_row.name|contains( '/' )}{include uri='design:appstore/parts/app_actions.tpl' app=$as_row back=$back}{elseif and( $can_install, $as_row.name|begins_with( 'extension:' ) )}<div class="a4-appstore-actions"><a class="a4-btn a4-btn-small a4-btn-outline-danger" href={concat( 'appstore/view/remove/(extension)/', $as_row.extension )|ezurl}>{'Remove'|i18n( 'extension/exp_app_store' )}</a></div>{/if}</td>
     </tr>
     {/foreach}
     </tbody>

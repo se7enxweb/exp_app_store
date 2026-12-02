@@ -14,7 +14,7 @@
     <button class="a4-btn a4-btn-primary" type="submit" name="SearchButton">{'Search'|i18n( 'extension/exp_app_store' )}</button>
 </form>
 {if $data.result.results|count}
-{include uri='design:appstore/parts/grid.tpl' apps=$data.result.results}
+{include uri='design:appstore/parts/grid.tpl' apps=$data.result.results back=concat( '/', $as_base, cond( $offset|gt( 0 ), concat( '/(offset)/', $offset ), '' ) )}
 {include uri='design:appstore/parts/pager.tpl' base=$as_base offset=$offset per_page=$per_page total=$data.result.total}
 {elseif $data.query}
 <div class="a4-empty">{'Nothing found. Try other words, or search all of Packagist.'|i18n( 'extension/exp_app_store' )}</div>

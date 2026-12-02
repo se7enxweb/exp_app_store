@@ -173,6 +173,17 @@ switch ( $page )
                 default:           return true;
             }
         } ) );
+        // each row as the list's buttons need it: what is installed, the update check's newest release, its source
+        $checked = expAppStoreCatalog::checked();
+        foreach ( $shown as $key => $row )
+        {
+            $latest = isset( $checked[$row['name']]['latest'] ) ? (string)$checked[$row['name']]['latest'] : '';
+            $shown[$key] += array( 'installed' => $row['version'] !== '' ? $row['version'] : '-', 'installed_method' => $row['method'], 'latest' => $latest,
+                                   'has_update' => $latest !== '' && expAppStore::isNewer( $latest, $row['version'] ),
+                                   // a web address only (no ssh remote, no credentials in it)
+                                   'repository' => isset( $row['source_url'] ) && preg_match( '#^https?://[^/@\s]+/[^\s@]+$#', (string)$row['source_url'] )
+                                       ? preg_replace( '/\.git$/', '', (string)$row['source_url'] ) : '' );
+        }
         $data = array( 'rows' => $shown, 'summary' => expAppStoreLibrary::summary( $rows ), 'filter' => $filter, 'filters' => $filters );
         $sortSpec = array(
             'columns' => array(
@@ -413,6 +424,9 @@ $tpl->setVariable( 'mode', $mode );
 $tpl->setVariable( 'mode_param', $modeParam );
 $tpl->setVariable( 'other_mode', $mode === 'static' ? 'dynamic' : 'static' );
 $tpl->setVariable( 'can_install', expAppStore::canInstall() );
+$tpl->setVariable( 'blocked', expAppStoreRun::blockedReason() );
+// where a run started from a list comes back to
+$tpl->setVariable( 'back', '/appstore/view/' . $page . ( $sort ? substr( $sort['base'], strlen( 'appstore/view/' . $page ) ) . $sort['param'] : '' ) );
 $tpl->setVariable( 'per_page', $perPage );
 $tpl->setVariable( 'offset', $offset );
 $tpl->setVariable( 'stale', expAppStoreHttp::$stale );
