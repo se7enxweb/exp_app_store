@@ -37,8 +37,8 @@
     </tr></thead>
     <tbody>
     {foreach $data.apps as $as_app}
-    <tr><td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_app.name title=$as_app.title tint=$as_app.tint link=true()}
-            <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_app.name title=$as_app.title}</strong><br /><span class="a4-muted">{$as_app.description|shorten( 90 )|wash}</span></span></span></td>
+    <tr><td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' package=$as_app.name title=$as_app.title tint=$as_app.tint link=true()}
+            <span><strong>{include uri='design:appstore/parts/app_link.tpl' package=$as_app.name title=$as_app.title}</strong><br /><span class="a4-muted">{$as_app.description|shorten( 90 )|wash}</span></span></span></td>
         <td class="a4-appstore-optional">{$as_app.vendor|wash}</td>
         <td class="a4-num">{$as_app.downloads_text|wash}</td>
         <td class="a4-num a4-appstore-optional">{$as_app.favers|wash}</td>
@@ -67,7 +67,7 @@
     <tr><td><span class="a4-appstore-cell-app"><span class="a4-appstore-tile is-tint-{$as_category.tint}" aria-hidden="true"><span class="a4-icon a4-bi-{first_set( $as_glyphs[$as_category.id], 'puzzle' )}"></span></span>
             <strong><a href={concat( 'appstore/view/categories/(category)/', $as_category.id )|ezurl}>{$as_category.label|wash}</a></strong></span></td>
         <td class="a4-num">{$as_category.count}</td>
-        <td>{include uri='design:appstore/parts/app_link.tpl' name=$as_category.top.name title=$as_category.top_title}</td>
+        <td>{include uri='design:appstore/parts/app_link.tpl' package=$as_category.top.name title=$as_category.top_title}</td>
         <td class="a4-num">{$as_category.top.downloads_text|wash}</td></tr>
     {/foreach}
     </tbody>

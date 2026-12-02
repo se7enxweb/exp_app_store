@@ -4,7 +4,7 @@
 <header class="a4-pagehead a4-appstore-head">
     <div class="a4-pagehead-main">
         <h1 class="a4-pagehead-title">{'Remove %name'|i18n( 'extension/exp_app_store', '', hash( '%name', first_set( $as_row.title, $data.name ) ) )|wash}</h1>
-        <p class="a4-pagehead-sub"><code class="a4-appstore-mono">{include uri='design:appstore/parts/app_link.tpl' name=$data.name title=$data.name}</code></p>
+        <p class="a4-pagehead-sub"><code class="a4-appstore-mono">{include uri='design:appstore/parts/app_link.tpl' package=$data.name title=$data.name}</code></p>
     </div>
 </header>
 

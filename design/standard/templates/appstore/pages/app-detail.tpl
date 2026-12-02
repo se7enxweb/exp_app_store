@@ -7,7 +7,7 @@
 {def $as_local = $data.row}
 <nav class="a4-crumbs" aria-label="{'Where you are'|i18n( 'extension/exp_app_store' )}"><a href={'appstore/view/library'|ezurl}>{'Library'|i18n( 'extension/exp_app_store' )}</a> <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span> <span aria-current="page">{$data.title|wash}</span></nav>
 <header class="a4-appstore-apphead">
-    {include uri='design:appstore/parts/tile.tpl' name=$data.name title=$data.title tint=1 size='is-large'}
+    {include uri='design:appstore/parts/tile.tpl' package=$data.name title=$data.title tint=1 size='is-large'}
     <div class="a4-appstore-apphead-main">
         <h1 class="a4-pagehead-title">{$data.title|wash}</h1>
         <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$data.name|wash}</code></p>
@@ -53,7 +53,7 @@
 </nav>
 
 <header class="a4-appstore-apphead">
-    {include uri='design:appstore/parts/tile.tpl' name=$as_app.name title=$as_app.title tint=$as_app.tint size='is-large'}
+    {include uri='design:appstore/parts/tile.tpl' package=$as_app.name title=$as_app.title tint=$as_app.tint size='is-large'}
     <div class="a4-appstore-apphead-main">
         <h1 class="a4-pagehead-title">{$as_app.title|wash}</h1>
         <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$as_app.name|wash}</code>

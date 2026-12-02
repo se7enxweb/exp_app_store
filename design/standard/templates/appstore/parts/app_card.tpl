@@ -7,7 +7,7 @@
 <li class="a4-appstore-card{if $as_actions} has-actions{/if}">
     {if $as_actions}<div class="a4-card a4-appstore-card-box">{/if}
     <a class="{if $as_actions|not}a4-card {/if}a4-appstore-card-link" href={concat( 'appstore/view/app-detail/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )|ezurl}>
-        {include uri='design:appstore/parts/tile.tpl' name=$app.name title=$app.title tint=$app.tint}
+        {include uri='design:appstore/parts/tile.tpl' package=$app.name title=$app.title tint=$app.tint}
         <span class="a4-appstore-card-title">{$app.title|wash}</span>
         <span class="a4-appstore-card-vendor a4-muted">{$as_parts[0]|wash}</span>
         <span class="a4-appstore-card-desc">{$app.description|shorten( 110 )|wash}</span>

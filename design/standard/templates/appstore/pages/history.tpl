@@ -12,8 +12,8 @@
     <tbody>
     {foreach $data.runs as $as_run}
     <tr><td>{$as_run.created|l10n( 'shortdatetime' )}</td>
-        <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_run.package title=$as_run.title tint=$as_run.tint link=true()}
-            <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_run.package title=$as_run.title}</strong><br /><span class="a4-muted">{$as_run.package|wash}</span></span></span></td>
+        <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' package=$as_run.package title=$as_run.title tint=$as_run.tint link=true()}
+            <span><strong>{include uri='design:appstore/parts/app_link.tpl' package=$as_run.package title=$as_run.title}</strong><br /><span class="a4-muted">{$as_run.package|wash}</span></span></span></td>
         <td><a href={concat( 'appstore/view/history-detail/(run)/', $as_run.id )|ezurl}>{$as_run.label|wash}</a></td>
         <td>{$as_run.nodes|implode( ', ' )|wash}</td><td>{$as_run.user|wash}</td>
         <td>{include uri='design:appstore/parts/run_status.tpl' run=$as_run}</td></tr>
