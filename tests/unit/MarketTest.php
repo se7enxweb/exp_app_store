@@ -72,7 +72,7 @@ class MarketTest extends TestCase
             {
                 $in = json_decode( $body, true );
                 return $in['claim'] === str_repeat( 'a', 43 )
-                    ? array( 200, json_encode( array( 'ok' => true, 'package' => 'se7enxweb/expmcp', 'title' => 'EXP MCP', 'key' => 'exp_SECRETKEY',
+                    ? array( 200, json_encode( array( 'ok' => true, 'package' => 'se7enxweb/expmcp', 'bundle' => array( 'se7enxweb/xne', 'bad name' ), 'title' => 'EXP MCP', 'key' => 'exp_SECRETKEY',
                                                       'registry' => 'packages.se7enx.com', 'license' => array( 'kind' => 'subscription' ) ) ) )
                     : array( 404, json_encode( array( 'ok' => false, 'error' => 'unknown claim' ) ) );
             }
@@ -132,6 +132,9 @@ class MarketTest extends TestCase
         $this->assertIsArray( $claimed );
         $this->assertSame( 'appstore_license_se7enxweb_expmcp', $claimed['secret'] );
         $this->assertSame( 'exp_SECRETKEY', expSecrets::$values['appstore_license_se7enxweb_expmcp'] );
+        $this->assertSame( array( 'se7enxweb/xne' ), $claimed['bundle'] );
+        $this->assertSame( 'exp_SECRETKEY', expSecrets::$values['appstore_license_se7enxweb_xne'], 'a bundle: the same key for each package' );
+        $this->assertCount( 2, expSecrets::$values );
         $this->assertSame( array( 'secret' => 'appstore_license_se7enxweb_expmcp', 'registry' => 'packages.se7enx.com' ),
                            expAppStoreMarket::license( 'se7enxweb/expmcp' ) );
         $this->assertNull( expAppStoreMarket::license( 'se7enxweb/other' ) );

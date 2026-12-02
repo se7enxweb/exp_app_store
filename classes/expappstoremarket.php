@@ -145,7 +145,19 @@ class expAppStoreMarket
         $secret = self::secretName( $claimed );
         expSecrets::set( $secret, (string)$answer['key'], 'appstore', 'License key of ' . $claimed . ' (store ' . $storeId . ', registry ' . $registry . ')' );
         self::rememberRegistry( $claimed, $registry, $storeId );
-        return array( 'package' => $claimed, 'secret' => $secret, 'registry' => $registry, 'title' => (string)( $answer['title'] ?? $claimed ),
+        // a bundle: the same key opens the other packages too; each gets its secret, so each installs and updates
+        $bundle = array();
+        foreach ( (array)( $answer['bundle'] ?? array() ) as $other )
+        {
+            $other = strtolower( (string)$other );
+            if ( expAppStore::isPackageName( $other ) && $other !== $claimed )
+            {
+                expSecrets::set( self::secretName( $other ), (string)$answer['key'], 'appstore', 'License key of ' . $other . ' (bundle ' . $claimed . ', store ' . $storeId . ', registry ' . $registry . ')' );
+                self::rememberRegistry( $other, $registry, $storeId );
+                $bundle[] = $other;
+            }
+        }
+        return array( 'package' => $claimed, 'secret' => $secret, 'registry' => $registry, 'title' => (string)( $answer['title'] ?? $claimed ), 'bundle' => $bundle,
                       'license' => (array)( $answer['license'] ?? array() ) );
     }
 
