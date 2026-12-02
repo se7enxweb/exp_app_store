@@ -25,4 +25,25 @@
     <li><strong>{'Or a private repository'|i18n( 'extension/exp_app_store' )}</strong>
         <p>{'A Composer repository (Satis, Private Packagist) is a source of the type composer in appstore.ini; keys and tokens stay in the secret store (Setup > Secrets).'|i18n( 'extension/exp_app_store' )}</p></li>
 </ol>
-<div class="a4-notice is-info">{'Coming: packages.exponential.earth, the registry of Exponential apps, with paid apps, licences and reviews.'|i18n( 'extension/exp_app_store' )}</div>
+
+<section class="a4-appstore-section a4-appstore-community" aria-labelledby="develop-community">
+    <h2 class="a4-h2" id="develop-community">{'Join the community — it\'s easy!'|i18n( 'extension/exp_app_store' )}</h2>
+    <p>{'Exponential is made by its community. Four steps get you from your first question to your app in every App Store:'|i18n( 'extension/exp_app_store' )}</p>
+    <ol class="a4-steps a4-appstore-steps">
+        <li><strong>{'Read the docs.'|i18n( 'extension/exp_app_store' )}</strong> <a href="https://exponential.earth/doc">exponential.earth/doc</a>, {'the'|i18n( 'extension/exp_app_store' )} <a href="https://exponential.earth/about/introduction">{'introduction'|i18n( 'extension/exp_app_store' )}</a> {'and the'|i18n( 'extension/exp_app_store' )} <a href="https://exponential.earth/faq">FAQ</a>.</li>
+        <li><strong>{'Ask and share.'|i18n( 'extension/exp_app_store' )}</strong> {'Show your work and talk in the forums on'|i18n( 'extension/exp_app_store' )} <a href="https://share.exponential.earth">share.exponential.earth</a>.</li>
+        <li><strong>{'Publish your extension.'|i18n( 'extension/exp_app_store' )}</strong> {'As an exponential-extension Composer package, hosted on'|i18n( 'extension/exp_app_store' )} <a href="https://projects.exponential.earth">projects.exponential.earth</a> {'and listed in the registry'|i18n( 'extension/exp_app_store' )} <a href="https://packages.exponential.earth">packages.exponential.earth</a> ({'sign in there to submit it'|i18n( 'extension/exp_app_store' )}).</li>
+        <li><strong>{'Sell it on the App Store.'|i18n( 'extension/exp_app_store' )}</strong> {'Become a seller on'|i18n( 'extension/exp_app_store' )} <a href="https://appstore.exponential.earth/market/seller">appstore.exponential.earth</a>.</li>
+    </ol>
+    <ul class="a4-chips a4-appstore-community-links" aria-label="{'The community'|i18n( 'extension/exp_app_store' )}">
+        <li><a class="a4-btn a4-btn-small" href="https://exponential.earth/about/community">{'Community'|i18n( 'extension/exp_app_store' )}</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://exponential.earth/about/project">{'The project'|i18n( 'extension/exp_app_store' )}</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://exponential.earth/give">{'Give'|i18n( 'extension/exp_app_store' )}</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://exponential.earth/doc">{'Documentation'|i18n( 'extension/exp_app_store' )}</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://exponential.earth/faq">FAQ</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://share.exponential.earth">{'Share and forums'|i18n( 'extension/exp_app_store' )}</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://projects.exponential.earth">{'Projects'|i18n( 'extension/exp_app_store' )}</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://packages.exponential.earth">{'Package registry'|i18n( 'extension/exp_app_store' )}</a></li>
+        <li><a class="a4-btn a4-btn-small" href="https://appstore.exponential.earth/market/seller">{'Sell your apps'|i18n( 'extension/exp_app_store' )}</a></li>
+    </ul>
+</section>
