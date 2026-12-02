@@ -3,6 +3,7 @@
  * page without its markup.
  *
  *   [data-appstore-scroll]    the previous and next buttons of a shelf scroll its row by one screen
+ *   .a4-appstore-row          a shelf's row: dragged with the mouse, with a slider under it instead of a scroll bar
  *   [data-appstore-confirm]   a form that asks before it is sent (install, update, rollback)
  *   [data-ezx-busy]           a button that says it is working once its form is sent
  *   [data-appstore-progress]  a run's page follows the run: progress, the nodes, the log, until it ends
@@ -40,6 +41,8 @@
             window.addEventListener('resize', update);
             update();
         });
+
+        document.querySelectorAll('.a4-appstore-row').forEach(shelfSlider);
 
         document.querySelectorAll('form[data-appstore-confirm]').forEach(function (form) {
             form.addEventListener('submit', function (event) {
@@ -131,5 +134,172 @@
                 });
         };
         window.setTimeout(tick, 1500);
+    }
+
+    /**
+     * A shelf's row without the browser's scroll bar: the row is dragged sideways with the mouse (touch keeps its own
+     * swipe), and a slider under it shows where the row is and how much of it is in view. Its thumb is dragged, the
+     * track is clicked to jump there, and the keyboard moves it (arrows, Page Up/Down, Home, End). The row's edges fade
+     * where there is more to see. The slider is built here, so a page without the script keeps the plain scroll bar.
+     */
+    function shelfSlider(row) {
+        if (!row.id || row.getAttribute('data-appstore-slider') === 'on') {
+            return;
+        }
+        row.setAttribute('data-appstore-slider', 'on');
+        var shelf = row.closest('.a4-appstore-shelf');
+        var title = shelf ? shelf.querySelector('h2') : null;
+        var track = document.createElement('div');
+        track.className = 'a4-appstore-slider';
+        var thumb = document.createElement('div');
+        thumb.className = 'a4-appstore-slider-thumb';
+        thumb.setAttribute('role', 'slider');
+        thumb.setAttribute('tabindex', '0');
+        thumb.setAttribute('aria-controls', row.id);
+        thumb.setAttribute('aria-orientation', 'horizontal');
+        thumb.setAttribute('aria-valuemin', '0');
+        thumb.setAttribute('aria-valuemax', '100');
+        thumb.setAttribute('aria-label', (title ? title.textContent.trim() + ': ' : '') + 'scroll');
+        track.appendChild(thumb);
+        row.parentNode.insertBefore(track, row.nextSibling);
+
+        var overflow = function () { return Math.max(0, row.scrollWidth - row.clientWidth); };
+        var frame = 0;
+        var update = function () {
+            frame = 0;
+            var max = overflow();
+            var on = max > 2;
+            track.hidden = !on;
+            row.classList.toggle('is-scrollable', on);
+            var pos = on ? Math.min(1, Math.max(0, row.scrollLeft / max)) : 0;
+            row.classList.toggle('has-more-start', on && row.scrollLeft > 2);
+            row.classList.toggle('has-more-end', on && row.scrollLeft < max - 2);
+            var size = on ? Math.max(12, Math.min(100, row.clientWidth / row.scrollWidth * 100)) : 100;
+            track.style.setProperty('--appstore-thumb-size', size.toFixed(2) + '%');
+            track.style.setProperty('--appstore-thumb-pos', pos.toFixed(4));
+            thumb.setAttribute('aria-valuenow', String(Math.round(pos * 100)));
+        };
+        var schedule = function () {
+            if (!frame) {
+                frame = window.requestAnimationFrame(update);
+            }
+        };
+        row.addEventListener('scroll', schedule, { passive: true });
+        window.addEventListener('resize', schedule);
+        if (window.ResizeObserver) {
+            new ResizeObserver(schedule).observe(row);
+        }
+        row.querySelectorAll('img').forEach(function (img) { img.addEventListener('load', schedule); });
+
+        // the row dragged with the mouse; a drag is not a click on the card under it
+        var drag = null;
+        var swallowClick = false;
+        row.addEventListener('dragstart', function (event) { event.preventDefault(); });
+        row.addEventListener('pointerdown', function (event) {
+            if (event.pointerType !== 'mouse' || event.button !== 0 || overflow() <= 2) {
+                return;
+            }
+            drag = { x: event.clientX, left: row.scrollLeft, moved: false, id: event.pointerId };
+        });
+        window.addEventListener('pointermove', function (event) {
+            if (!drag || event.pointerId !== drag.id) {
+                return;
+            }
+            var dx = event.clientX - drag.x;
+            if (!drag.moved && Math.abs(dx) > 5) {
+                drag.moved = true;
+                row.classList.add('is-dragging');
+            }
+            if (drag.moved) {
+                row.scrollLeft = drag.left - dx;
+            }
+        });
+        var endDrag = function (event) {
+            if (!drag || event.pointerId !== drag.id) {
+                return;
+            }
+            swallowClick = drag.moved;
+            drag = null;
+            if (row.classList.contains('is-dragging')) {
+                row.classList.remove('is-dragging');
+                snapNear();
+            }
+        };
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+        row.addEventListener('click', function (event) {
+            if (swallowClick) {
+                event.preventDefault();
+                event.stopPropagation();
+                swallowClick = false;
+            }
+        }, true);
+        // after a drag the row settles on the nearest card, as the arrows and a swipe do
+        var snapNear = function () {
+            var first = row.firstElementChild;
+            if (!first) {
+                return;
+            }
+            var step = first.getBoundingClientRect().width + (parseFloat(getComputedStyle(row).columnGap) || 0);
+            if (step > 0) {
+                var max = overflow();
+                var to = Math.round(row.scrollLeft / step) * step;
+                // the last card ends the row: near the end, the end
+                row.scrollTo({ left: row.scrollLeft > max - step / 2 ? max : Math.min(to, max), behavior: 'smooth' });
+            }
+        };
+
+        // the slider: drag the thumb, click the track, or use the keyboard
+        var slide = null;
+        thumb.addEventListener('pointerdown', function (event) {
+            if (event.button !== 0) {
+                return;
+            }
+            event.preventDefault();
+            event.stopPropagation();
+            thumb.setPointerCapture(event.pointerId);
+            slide = { x: event.clientX, left: row.scrollLeft };
+            track.classList.add('is-dragging');
+            row.classList.add('is-dragging');
+            thumb.focus({ preventScroll: true });
+        });
+        thumb.addEventListener('pointermove', function (event) {
+            if (!slide) {
+                return;
+            }
+            var room = track.clientWidth - thumb.offsetWidth;
+            if (room > 0) {
+                row.scrollLeft = slide.left + ( event.clientX - slide.x ) / room * overflow();
+            }
+        });
+        var endSlide = function () {
+            if (slide) {
+                slide = null;
+                track.classList.remove('is-dragging');
+                row.classList.remove('is-dragging');
+                snapNear();
+            }
+        };
+        thumb.addEventListener('pointerup', endSlide);
+        thumb.addEventListener('pointercancel', endSlide);
+        track.addEventListener('pointerdown', function (event) {
+            if (event.target !== track || event.button !== 0) {
+                return;
+            }
+            var box = track.getBoundingClientRect();
+            var room = box.width - thumb.offsetWidth;
+            var at = room > 0 ? ( event.clientX - box.left - thumb.offsetWidth / 2 ) / room : 0;
+            row.scrollTo({ left: Math.min(1, Math.max(0, at)) * overflow(), behavior: 'smooth' });
+        });
+        thumb.addEventListener('keydown', function (event) {
+            var page = Math.max(200, row.clientWidth * 0.9);
+            var to = { ArrowLeft: row.scrollLeft - 120, ArrowRight: row.scrollLeft + 120, PageUp: row.scrollLeft - page,
+                       PageDown: row.scrollLeft + page, Home: 0, End: overflow() }[event.key];
+            if (to !== undefined) {
+                event.preventDefault();
+                row.scrollTo({ left: to, behavior: 'smooth' });
+            }
+        });
+        update();
     }
 })();

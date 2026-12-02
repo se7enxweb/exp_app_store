@@ -118,6 +118,57 @@
 }
 .a4-appstore-row:focus-visible { outline: 3px solid var(--a4-ring); outline-offset: 1px; }
 .a4-appstore-row > li { scroll-snap-align: start; }
+/* The row once the script runs: no browser scroll bar; dragged with the mouse; edges fade where there is more; a
+   slider under it (javascript/appstore.js sets --appstore-thumb-size and --appstore-thumb-pos on the slider) */
+.a4-appstore-row[data-appstore-slider] { scrollbar-width: none; padding-bottom: var(--a4-space-1); }
+.a4-appstore-row[data-appstore-slider]::-webkit-scrollbar { display: none; }
+.a4-appstore-row.is-scrollable { cursor: grab; }
+.a4-appstore-row.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+.a4-appstore-row.is-dragging * { pointer-events: none; }
+.a4-appstore-row.has-more-end {
+  -webkit-mask-image: linear-gradient(to right, var(--a4-ink) calc(100% - var(--a4-space-7)), transparent);
+  mask-image: linear-gradient(to right, var(--a4-ink) calc(100% - var(--a4-space-7)), transparent);
+}
+.a4-appstore-row.has-more-start {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--a4-ink) var(--a4-space-7));
+  mask-image: linear-gradient(to right, transparent, var(--a4-ink) var(--a4-space-7));
+}
+.a4-appstore-row.has-more-start.has-more-end {
+  -webkit-mask-image: linear-gradient(to right, transparent, var(--a4-ink) var(--a4-space-7), var(--a4-ink) calc(100% - var(--a4-space-7)), transparent);
+  mask-image: linear-gradient(to right, transparent, var(--a4-ink) var(--a4-space-7), var(--a4-ink) calc(100% - var(--a4-space-7)), transparent);
+}
+.a4-appstore-slider {
+  position: relative;
+  align-self: center;
+  width: min(360px, 60%);
+  height: var(--a4-space-2);
+  border-radius: var(--a4-space-2);
+  background: var(--a4-soft);
+  box-shadow: inset 0 0 0 1px var(--a4-line);
+  cursor: pointer;
+  touch-action: none;
+  transition: height var(--a4-duration);
+}
+.a4-appstore-slider[hidden] { display: none; }
+.a4-appstore-slider:hover, .a4-appstore-slider.is-dragging { height: var(--a4-space-3); }
+.a4-appstore-slider-thumb {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((100% - var(--appstore-thumb-size, 30%)) * var(--appstore-thumb-pos, 0));
+  width: var(--appstore-thumb-size, 30%);
+  border-radius: inherit;
+  background: var(--a4-accent);
+  box-shadow: var(--a4-shadow-s);
+  cursor: grab;
+  transition: background var(--a4-duration);
+}
+.a4-appstore-slider-thumb:hover { background: var(--a4-accent-hover); }
+.a4-appstore-slider.is-dragging .a4-appstore-slider-thumb { background: var(--a4-accent-press); cursor: grabbing; }
+.a4-appstore-slider-thumb:focus-visible { outline: 3px solid var(--a4-ring); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  .a4-appstore-slider { transition: none; }
+}
 .a4-appstore-grid {
   list-style: none;
   margin: 0;
