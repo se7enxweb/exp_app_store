@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.0.0 (not released yet)
+## 1.0.0 (2026-12-01)
 
 - Added: the App Store tab in every admin design (admin, admin3, admin4, admin4l), with its own navigation:
   Discover, Search, Library, Updates, Downloads, Categories, Sources, History, Develop, Information.
