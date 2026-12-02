@@ -214,7 +214,23 @@
 /* The buttons of an app in a list: Open, Install, Update, Remove, its source */
 .a4-appstore-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a4-space-2); }
 .a4-appstore-actions form { display: inline-flex; margin: 0; }
-td .a4-appstore-actions { justify-content: flex-end; flex-wrap: nowrap; }
+td .a4-appstore-actions { justify-content: flex-end; }
+/* The App Store's tables fit their column: headings and long names wrap, the buttons of a row wrap below each other,
+   and the less important columns (.a4-appstore-optional) step aside when the table is narrow, so neither the page
+   nor the table scrolls sideways */
+.a4-appstore .a4-table-wrap { container-type: inline-size; }
+.a4-appstore-table th { white-space: normal; }
+.a4-appstore-table td { overflow-wrap: anywhere; }
+.a4-appstore-table .a4-appstore-cell-app > span { min-width: 0; }
+.a4-appstore-table td .a4-btn { white-space: nowrap; }
+@container (max-width: 1100px) {
+  .a4-appstore-table .a4-appstore-optional { display: none; }
+}
+@container (max-width: 900px) {
+  .a4-appstore-table td .a4-appstore-actions { flex-direction: column; align-items: stretch; }
+  .a4-appstore-table td .a4-appstore-actions form,
+  .a4-appstore-table td .a4-appstore-actions .a4-btn { width: 100%; justify-content: center; }
+}
 
 /* The featured banners: the mockup's hero slider, a dark panel for the text with the app's colour and the accent
    as diagonal bands at its end (the text keeps the panel's contrast in both themes) */

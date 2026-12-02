@@ -20,7 +20,7 @@
         {include uri='design:appstore/parts/th.tpl' key='app' label='App'|i18n( 'extension/exp_app_store' ) sort=$sort}
         {include uri='design:appstore/parts/th.tpl' key='installed' label='Installed'|i18n( 'extension/exp_app_store' ) sort=$sort}
         {include uri='design:appstore/parts/th.tpl' key='newest' label='Newest'|i18n( 'extension/exp_app_store' ) sort=$sort}
-        {include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort class='a4-appstore-optional'}
         {include uri='design:appstore/parts/th.tpl' key='state' label='State'|i18n( 'extension/exp_app_store' ) sort=$sort}
         <th scope="col"><span class="a4-sr-only">{'Action'|i18n( 'extension/exp_app_store' )}</span></th>
     </tr></thead>
@@ -31,7 +31,7 @@
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_row.name title=$as_row.title}</strong><br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
         <td><code class="a4-appstore-mono">{$as_row.version|wash}</code>{if $as_row.method|eq( 'files' )} <span class="a4-badge is-warn">{'installed as files'|i18n( 'extension/exp_app_store' )}</span>{/if}</td>
         <td>{if $as_row.latest}<code class="a4-appstore-mono">{$as_row.latest|wash}</code>{else}–{/if}</td>
-        <td>{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{else}<span class="a4-muted">–</span>{/if}</td>
+        <td class="a4-appstore-optional">{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{else}<span class="a4-muted">–</span>{/if}</td>
         <td>{switch match=$as_row.state}
             {case match='update'}<span class="a4-badge is-warn">{'update'|i18n( 'extension/exp_app_store' )}</span>{/case}
             {case match='current'}<span class="a4-badge is-ok">{'up to date'|i18n( 'extension/exp_app_store' )}</span>{/case}
