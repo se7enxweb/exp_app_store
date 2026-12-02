@@ -157,6 +157,46 @@ class expAppStoreNodes
     }
 
     /**
+     * A path setting of [Install] relative to the root ('' when the setting is empty: switched off), or the default
+     * when it is not a plain relative path.
+     */
+    public static function relativeSetting( $key, $default )
+    {
+        $value = trim( (string)expAppStore::setting( 'Install', $key, $default ) );
+        if ( $value === '' )
+        {
+            return '';
+        }
+        if ( strpos( $value, '..' ) !== false || $value[0] === '/' || !preg_match( '#^[A-Za-z0-9_./-]+$#', $value ) )
+        {
+            return $default;
+        }
+        return $value;
+    }
+
+    /**
+     * The step that holds (or releases) a tree sync on a node for the length of a run ([Install] SyncHold, relative to
+     * the root): while the file holds a run's id, a sync that pulls this node's tree from another (a dev tree mirror)
+     * waits, so it neither undoes the run nor copies another node's half-done state in. Released by emptying the file,
+     * only when it still holds this run. Null when switched off.
+     */
+    public static function holdStep( $id, $on )
+    {
+        $hold = self::relativeSetting( 'SyncHold', 'var/appstore/sync.hold' );
+        if ( $hold === '' || !expAppStoreRun::isId( $id ) )
+        {
+            return null;
+        }
+        if ( $on )
+        {
+            return array( 'label' => 'hold the tree sync (' . $hold . ')',
+                          'shell' => 'mkdir -p ' . dirname( $hold ) . ' && echo "' . $id . ' $(date +%s)" > ' . $hold . ' && echo "Tree sync held for run ' . $id . ' (' . $hold . ')."' );
+        }
+        return array( 'label' => 'release the tree sync (' . $hold . ')',
+                      'shell' => 'if [ -f ' . $hold . ' ] && grep -q "^' . $id . ' " ' . $hold . '; then : > ' . $hold . ' && echo "Tree sync released."; else echo "Tree sync not held by this run."; fi' );
+    }
+
+    /**
      * The step that asks the node's administrator-installed reload service to reload PHP-FPM or restart Velocity, which
      * the site user may not do itself: it touches the trigger file ([Install] ReloadTrigger, relative to the root) when
      * the file exists, and says so; without the file it says that the reload is left to an administrator.

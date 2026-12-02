@@ -85,7 +85,37 @@ class RemoveAndAdoptTest extends PHPUnit\Framework\TestCase
         $this->assertSame( array( 'logo.png' ), $split['binary'] );
         $this->assertStringContainsString( '+edited', $split['patch'] );
         $this->assertStringNotContainsString( 'extension.xml', $split['patch'] );
+        // a file that already is the edited one (a tree sync copied it in) counts as applied, the rest stays to patch
+        $target = $this->root . '/target';
+        mkdir( $target );
+        file_put_contents( $target . '/settings.ini', "edited\n" );
+        $pending = expAppStoreApply::pendingPatch( $split['patch'], $target, $b );
+        $this->assertSame( array( 'settings.ini' ), $pending['applied'] );
+        $this->assertSame( '', $pending['patch'] );
+        file_put_contents( $target . '/settings.ini', "release\n" );
+        $pending = expAppStoreApply::pendingPatch( $split['patch'], $target, $b );
+        $this->assertSame( array(), $pending['applied'] );
+        $this->assertStringContainsString( '+edited', $pending['patch'] );
         $this->assertSame( 0, expAppStoreApply::countFiles( $this->root . '/extension/shield' ), 'an empty folder' );
         $this->assertSame( 1, expAppStoreApply::countFiles( $this->root . '/extension/portal' ) );
+    }
+
+    public function testTreeSyncHoldAndInstallPaths()
+    {
+        $hold = expAppStoreNodes::holdStep( '20261201-120000-abcdef12', true );
+        $this->assertStringContainsString( 'var/appstore/sync.hold', $hold['shell'] );
+        $this->assertStringContainsString( '20261201-120000-abcdef12', $hold['shell'] );
+        $release = expAppStoreNodes::holdStep( '20261201-120000-abcdef12', false );
+        $this->assertStringContainsString( ': > var/appstore/sync.hold', $release['shell'], 'released by emptying, only for its own run' );
+        $this->assertNull( expAppStoreNodes::holdStep( '../x', true ) );
+        expAppStore::$settings = expAppStoreTestSettings( array( 'Install' => array( 'SyncHold' => '' ) ) );
+        $this->assertNull( expAppStoreNodes::holdStep( '20261201-120000-abcdef12', true ), 'switched off' );
+        // installed.json paths relative to vendor/composer, also for a package whose folder is gone
+        file_put_contents( $this->root . '/vendor/composer/installed.json', json_encode( array( 'packages' => array(
+            array( 'name' => 'acme/shield', 'install-path' => '../../extension/shield' ),
+            array( 'name' => 'acme/gone', 'install-path' => '../acme/gone' ),
+            array( 'name' => 'acme/outside', 'install-path' => '../../../../etc' ),
+        ) ) ) );
+        $this->assertSame( array( 'acme/shield' => 'extension/shield', 'acme/gone' => 'vendor/acme/gone' ), expAppStoreApply::installPaths( $this->root ) );
     }
 }

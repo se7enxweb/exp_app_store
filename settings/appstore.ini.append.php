@@ -176,6 +176,12 @@ KeepInstalled[]=expqueue
 KeepInstalled[]=se7enxweb/exponential
 KeepInstalled[]=composer/installers
 KeepInstalled[]=se7enxweb/exponential-legacy-installer
+# A tree sync that mirrors this installation from another node (a dev tree pulled with --delete) must neither run during
+# a run nor undo it afterwards. Relative to the root, empty to switch off:
+# SyncHold: holds the run id while a run goes on (every node; emptied when it ends, also after a failure);
+# SyncWriteback: the paths a run changed, appended per node, for the sync to push upstream before its next pull.
+SyncHold=var/appstore/sync.hold
+SyncWriteback=var/appstore/sync-writeback.list
 # Finished runs (history, logs) kept.
 KeepRuns=200
 # The name of a secret (Setup > Secrets) holding an SSH key or token for private git repositories, per host:

@@ -45,10 +45,171 @@ class expAppStoreApply
     }
 
     /**
+     * The step of a run on this node; when it succeeds, the paths it changed are listed for a tree sync
+     * ([Install] SyncWriteback, see writeback()).
+     *
      * @param array $spec the run's specification (expAppStoreRun), with id
      * @return bool success
      */
     public function apply( array $spec )
+    {
+        $root = expAppStore::root();
+        $pathsBefore = self::installPaths( $root );
+        $lockBefore = self::lockVersions( $root . '/composer.lock' );
+        $filesBefore = array();
+        foreach ( array( 'composer.json', 'composer.lock', 'settings/override/site.ini.append.php' ) as $file )
+        {
+            $filesBefore[$file] = @md5_file( $root . '/' . $file );
+        }
+        $ok = $this->applyAction( $spec );
+        if ( $ok )
+        {
+            // only what this run changed: a path listed here overwrites the upstream copy
+            $paths = array( 'autoload/' );
+            foreach ( $filesBefore as $file => $md5 )
+            {
+                if ( @md5_file( $root . '/' . $file ) !== $md5 )
+                {
+                    $paths[] = $file;
+                }
+            }
+            $pathsAfter = self::installPaths( $root );
+            $lockAfter = self::lockVersions( $root . '/composer.lock' );
+            if ( $lockAfter !== $lockBefore )
+            {
+                $paths[] = 'vendor/composer/';
+                $paths[] = 'vendor/autoload.php';
+            }
+            foreach ( array_keys( $lockBefore + $lockAfter ) as $name )
+            {
+                if ( ( isset( $lockBefore[$name] ) ? $lockBefore[$name] : null ) === ( isset( $lockAfter[$name] ) ? $lockAfter[$name] : null ) )
+                {
+                    continue;
+                }
+                foreach ( array( $pathsBefore, $pathsAfter ) as $map )
+                {
+                    if ( isset( $map[$name] ) )
+                    {
+                        $paths[] = $map[$name] . '/';
+                    }
+                }
+            }
+            foreach ( array( 'extension', 'adopt' ) as $key )
+            {
+                if ( !empty( $spec[$key] ) && preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', (string)$spec[$key] ) )
+                {
+                    $paths[] = 'extension/' . $spec[$key] . '/';
+                }
+            }
+            if ( $spec['action'] === 'rollback' )
+            {
+                $record = expAppStore::readJson( self::recordFile( (string)$spec['of'] ) );
+                if ( $record && !empty( $record['before']['extension'] ) )
+                {
+                    $paths[] = 'extension/' . $record['before']['extension'] . '/';
+                }
+            }
+            $this->writeback( $paths );
+        }
+        return $ok;
+    }
+
+    /**
+     * Appends the paths a run changed here (relative to the root; a directory ends in /) to the list a tree sync reads
+     * ([Install] SyncWriteback, relative to the root): a node whose tree is a mirror of another (a dev tree pulled with
+     * --delete) pushes these paths upstream before its next pull, so the pull does not undo the run.
+     */
+    protected function writeback( array $paths )
+    {
+        $file = expAppStoreNodes::relativeSetting( 'SyncWriteback', 'var/appstore/sync-writeback.list' );
+        if ( $file === '' )
+        {
+            return;
+        }
+        $file = expAppStore::root() . '/' . $file;
+        $have = is_file( $file ) ? file( $file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES ) : array();
+        $new = array();
+        foreach ( $paths as $path )
+        {
+            if ( preg_match( '#^(composer\.json|composer\.lock|vendor/[A-Za-z0-9_./-]+|extension/[A-Za-z0-9_.-]+/?|autoload/|settings/override/site\.ini\.append\.php)$#', $path )
+                 && strpos( $path, '..' ) === false && !in_array( $path, $have, true ) && !in_array( $path, $new, true ) )
+            {
+                $new[] = $path;
+            }
+        }
+        if ( $new )
+        {
+            @mkdir( dirname( $file ), 0775, true );
+            file_put_contents( $file, implode( "\n", $new ) . "\n", FILE_APPEND | LOCK_EX );
+            $this->say( 'Listed ' . count( $new ) . ' changed path(s) for the tree sync (' . substr( $file, strlen( expAppStore::root() ) + 1 ) . ').' );
+        }
+    }
+
+    /** name => install path relative to the root (packages installed inside the root only), from installed.json */
+    public static function installPaths( $root )
+    {
+        $installed = expAppStore::readJson( $root . '/vendor/composer/installed.json' );
+        $list = isset( $installed['packages'] ) ? $installed['packages'] : ( is_array( $installed ) ? $installed : array() );
+        $paths = array();
+        $real = realpath( $root );
+        foreach ( $list as $item )
+        {
+            if ( !isset( $item['name'], $item['install-path'] ) )
+            {
+                continue;
+            }
+            $path = realpath( $root . '/vendor/composer/' . $item['install-path'] );
+            if ( $path === false || $real === false || strpos( $path, $real . '/' ) !== 0 )
+            {
+                // not there (any more): the path as installed.json says it (relative to vendor/composer), when it
+                // stays inside the root
+                $parts = array();
+                foreach ( explode( '/', 'vendor/composer/' . $item['install-path'] ) as $part )
+                {
+                    if ( $part === '..' )
+                    {
+                        if ( !$parts )
+                        {
+                            $parts = null;
+                            break;
+                        }
+                        array_pop( $parts );
+                    }
+                    elseif ( $part !== '' && $part !== '.' )
+                    {
+                        $parts[] = $part;
+                    }
+                }
+                if ( $parts && count( $parts ) >= 2 )
+                {
+                    $paths[strtolower( $item['name'] )] = implode( '/', $parts );
+                }
+                continue;
+            }
+            $paths[strtolower( $item['name'] )] = substr( $path, strlen( $real ) + 1 );
+        }
+        return $paths;
+    }
+
+    /** name => version from a composer.lock */
+    public static function lockVersions( $file )
+    {
+        $lock = is_file( $file ) ? json_decode( (string)file_get_contents( $file ), true ) : null;
+        $versions = array();
+        foreach ( array( 'packages', 'packages-dev' ) as $section )
+        {
+            foreach ( isset( $lock[$section] ) && is_array( $lock[$section] ) ? $lock[$section] : array() as $package )
+            {
+                if ( isset( $package['name'], $package['version'] ) )
+                {
+                    $versions[strtolower( $package['name'] )] = (string)$package['version'] . '#' . ( isset( $package['dist']['reference'] ) ? $package['dist']['reference'] : '' );
+                }
+            }
+        }
+        return $versions;
+    }
+
+    protected function applyAction( array $spec )
     {
         $id = isset( $spec['id'] ) ? (string)$spec['id'] : '';
         if ( !expAppStoreRun::isId( $id ) )
@@ -608,12 +769,49 @@ class expAppStoreApply
         return $result;
     }
 
+    /**
+     * Splits an adopt patch by the state of the target: a file whose content already equals the edited file ($bDir,
+     * the folder as it was: release plus the site's edits) is applied already; the rest is the patch still to apply.
+     *
+     * @return array patch (string), applied (file names)
+     */
+    public static function pendingPatch( $patch, $targetDir, $bDir )
+    {
+        $result = array( 'patch' => '', 'applied' => array() );
+        foreach ( preg_split( '/^(?=diff -ruN )/m', (string)$patch, -1, PREG_SPLIT_NO_EMPTY ) as $chunk )
+        {
+            if ( preg_match( '#^diff -ruN (?:\S+ )*?a/(\S+) b/(\S+)\s*$#m', $chunk, $m )
+                 && is_file( $targetDir . '/' . $m[2] ) && is_file( $bDir . '/' . $m[2] )
+                 && md5_file( $targetDir . '/' . $m[2] ) === md5_file( $bDir . '/' . $m[2] ) )
+            {
+                $result['applied'][] = $m[2];
+                continue;
+            }
+            $result['patch'] .= $chunk;
+        }
+        return $result;
+    }
+
     /** The site's local edits on top of the version Composer installed (patch -p1, never forcing) */
     protected function adoptApplyPatch( array $spec, array $adopt )
     {
         $target = expAppStore::root() . '/extension/' . $adopt['dir'];
+        $b = dirname( $adopt['patch'] ) . '/b';
         if ( $adopt['patch'] !== '' && @filesize( $adopt['patch'] ) > 0 )
         {
+            // a file that already is the edited one (the edit was there already: copied in by a tree sync, or the new
+            // release carries it) counts as applied; only the rest goes to patch
+            $rest = self::pendingPatch( (string)file_get_contents( $adopt['patch'] ), $target, $b );
+            if ( $rest['applied'] )
+            {
+                $this->say( 'Already as edited here (counted as applied): ' . implode( ', ', $rest['applied'] ) );
+            }
+            file_put_contents( $adopt['patch'] . '.pending', $rest['patch'] );
+            $adopt['patch_pending'] = $adopt['patch'] . '.pending';
+        }
+        if ( !empty( $adopt['patch_pending'] ) && filesize( $adopt['patch_pending'] ) > 0 )
+        {
+            $adopt['patch'] = $adopt['patch_pending'];
             $this->say( '$ patch -p1 --forward --batch -d extension/' . $adopt['dir'] . ' -i ' . $adopt['patch'] );
             $result = $this->exec( array( 'patch', '-p1', '--forward', '--batch', '--no-backup-if-mismatch', '-d', $target, '-i', $adopt['patch'] ), $target );
             $this->say( trim( $result['output'] ) );
@@ -623,9 +821,12 @@ class expAppStoreApply
                 return false;
             }
         }
-        $b = dirname( $adopt['patch'] ) . '/b';
         foreach ( !empty( $adopt['binary'] ) ? $adopt['binary'] : array() as $file )
         {
+            if ( is_file( $target . '/' . $file ) && md5_file( $target . '/' . $file ) === md5_file( $b . '/' . $file ) )
+            {
+                continue;
+            }
             @mkdir( dirname( $target . '/' . $file ), 0775, true );
             if ( !@copy( $b . '/' . $file, $target . '/' . $file ) )
             {

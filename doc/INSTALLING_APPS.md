@@ -108,6 +108,24 @@ rollback of a removal puts the snapshot or the folder back and switches the exte
 policy `appstore/install`: the spec has two policies, and every change to the installed apps (install, update,
 rollback, remove) is the one of them that changes the site.
 
+## Nodes whose trees are synced
+
+Some sites keep their nodes' trees in step with a sync of their own: one node is pulled from another with
+`rsync --delete` (a development tree mirrored from a master). Such a sync must neither copy one node's half-done
+state into another during a run, nor undo the run afterwards. The App Store gives it two files, both under `var/`
+(node-local; `[Install] SyncHold` and `SyncWriteback`, empty to switch off):
+
+- **`var/appstore/sync.hold`**: the run writes its id there on every node before its first step and empties it when
+  the run ends, also after a failure and a rollback. A sync skips while the file is non-empty (and younger than two
+  hours, so a crashed run cannot hold it forever).
+- **`var/appstore/sync-writeback.list`**: each node appends the paths a successful run (or rollback) changed there:
+  `composer.json` and `composer.lock` when they changed, `vendor/composer/`, the install paths of the packages that
+  came, went or moved, `extension/<dir>/`, `autoload/`, `settings/override/site.ini.append.php` when an extension was
+  switched. The sync pushes these paths to its source first, each with deletes, then pulls.
+
+In the adopt step, a file that already equals the folder's edited version (copied in by such a sync, or carried by
+the new release) counts as applied; only the other files go to `patch`.
+
 ## Rollback
 
 A finished run can be rolled back from its page (or `appstore.php rollback <run>`): a new run, on every node,

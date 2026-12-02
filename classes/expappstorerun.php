@@ -457,35 +457,44 @@ class expAppStoreRun
         $this->write( '== ' . $this->data['label'] . ' on ' . count( $names ) . ' node(s): ' . implode( ', ', $names ) . ' ==' . "\n" );
         $done = array();
         $ok = true;
-        foreach ( $names as $i => $name )
+        // a tree sync between the nodes (a dev tree mirror) waits until the run is over on every node
+        $this->holdSync( $nodes, $names, true );
+        try
         {
-            $this->setProgress( $i, count( $names ), 'Node ' . $name . ': ' . $this->data['label'], $progress );
-            $this->write( "\n-- node " . $name . " --\n" );
-            $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $spec ) );
-            $this->writeResult( $name, $result );
-            $this->data['results'][$name] = self::shortResult( $result );
-            $this->store();
-            if ( !$result['ok'] )
+            foreach ( $names as $i => $name )
             {
-                $ok = false;
-                break;
-            }
-            $done[] = $name;
-        }
-
-        if ( !$ok && $done && $spec['action'] !== 'rollback' )
-        {
-            $this->write( "\n== A node failed: rolling back the node(s) done before: " . implode( ', ', $done ) . " ==\n" );
-            $back = $spec;
-            $back['action'] = 'rollback';
-            $back['of'] = $this->data['id'];
-            foreach ( array_reverse( $done ) as $name )
-            {
-                $this->write( "\n-- node " . $name . " (rollback) --\n" );
-                $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $back ) );
+                $this->setProgress( $i, count( $names ), 'Node ' . $name . ': ' . $this->data['label'], $progress );
+                $this->write( "\n-- node " . $name . " --\n" );
+                $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $spec ) );
                 $this->writeResult( $name, $result );
-                $this->data['results'][$name]['rolled_back'] = $result['ok'];
+                $this->data['results'][$name] = self::shortResult( $result );
+                $this->store();
+                if ( !$result['ok'] )
+                {
+                    $ok = false;
+                    break;
+                }
+                $done[] = $name;
             }
+
+            if ( !$ok && $done && $spec['action'] !== 'rollback' )
+            {
+                $this->write( "\n== A node failed: rolling back the node(s) done before: " . implode( ', ', $done ) . " ==\n" );
+                $back = $spec;
+                $back['action'] = 'rollback';
+                $back['of'] = $this->data['id'];
+                foreach ( array_reverse( $done ) as $name )
+                {
+                    $this->write( "\n-- node " . $name . " (rollback) --\n" );
+                    $result = expAppStoreNodes::runOn( $nodes, $name, expAppStoreNodes::steps( $nodes['hosts'][$name], $back ) );
+                    $this->writeResult( $name, $result );
+                    $this->data['results'][$name]['rolled_back'] = $result['ok'];
+                }
+            }
+        }
+        finally
+        {
+            $this->holdSync( $nodes, $names, false );
         }
 
         $this->data['status'] = $ok ? 'finished' : 'failed';
@@ -505,6 +514,26 @@ class expAppStoreRun
         flock( $lock, LOCK_UN );
         fclose( $lock );
         return $ok;
+    }
+
+    /**
+     * Holds (or releases) the tree sync on every node of the run ([Install] SyncHold). A node where this fails is
+     * named in the log; the run goes on (its own step on that node reports the real trouble).
+     */
+    protected function holdSync( array $nodes, array $names, $on )
+    {
+        $step = expAppStoreNodes::holdStep( $this->data['id'], $on );
+        if ( !$step )
+        {
+            return;
+        }
+        $said = array();
+        foreach ( $names as $name )
+        {
+            $result = expAppStoreNodes::runOn( $nodes, $name, array( $step ) );
+            $said[] = $name . ( $result['ok'] ? '' : ' (failed: exit ' . $result['exit'] . ')' );
+        }
+        $this->write( ( $on ? 'Tree sync held on: ' : "\nTree sync released on: " ) . implode( ', ', $said ) . "\n" );
     }
 
     protected function setProgress( $done, $total, $message, $progress )

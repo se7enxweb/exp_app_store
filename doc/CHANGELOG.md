@@ -19,5 +19,8 @@
   the app; a rollback puts everything back.
 - Fixed: adopting into Composer treats a node whose folder is empty or missing as a fresh install there, and never
   applies the files a folder lacks as deletions.
+- Added: a tree sync between the nodes is held during a run (var/appstore/sync.hold) and is given the paths each run
+  changed (var/appstore/sync-writeback.list), so a mirror pulled with --delete neither copies a half-done state in
+  nor undoes the run; the adopt step counts files that already carry the edits as applied.
 - Updated: the prototype's screens rebuilt from the administration's shared components and tokens, light and dark,
   without inline CSS; the mockup's stylesheet, Tabler icons and Splide are no longer needed.
