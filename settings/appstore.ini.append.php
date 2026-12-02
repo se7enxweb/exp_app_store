@@ -24,6 +24,8 @@ Pages[]=information
 Pages[]=remove
 # Apps per page of a search or a category.
 PerPage=24
+# Apps on one page of Downloads, the ranking (at least PerPage)
+DownloadsPerPage=48
 
 [Cache]
 # Where the answers of the sources are kept. Empty: <cache directory>/appstore (var/<site>/cache/appstore),

@@ -257,7 +257,9 @@ switch ( $page )
         break;
 
     case 'downloads':
-        // every app of the catalogue, a page at a time; # is its place by downloads
+        // every app of the catalogue, a page at a time; # is its place by downloads. A page of the ranking holds
+        // [AppStore] DownloadsPerPage apps (48): the stores' own Downloads pages show one page of it
+        $perPage = max( $perPage, (int)expAppStore::setting( 'AppStore', 'DownloadsPerPage', 48 ) );
         $data = expAppStoreCatalog::downloads( 0 );
         foreach ( $data['apps'] as $index => $app )
         {
