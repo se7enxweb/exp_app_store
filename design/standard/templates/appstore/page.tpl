@@ -6,7 +6,7 @@
    .a4-appstore-* in stylesheets/modules/appstore.css (design.ini BackendCSSFileList, bundled by the packer). No
    <style>, no style="", no inline script: the behaviour is javascript/appstore.js.
 
-   Variables: $page, $data, $error, $mode, $mode_param, $other_mode, $can_install, $stale, $categories, $flash_error. *}
+   Variables: $page, $data, $error, $mode, $mode_param, $other_mode, $can_install, $can_buy, $stale, $categories, $flash_error, $flash_notice. *}
 {ezscript_require( 'appstore.js' )}
 {def $as_nav = array(
         hash( 'id', 'discover', 'icon', 'stars', 'text', 'Discover'|i18n( 'extension/exp_app_store' ) ),
@@ -47,6 +47,9 @@
     <main class="a4-appstore-main" id="app-store">
         {if $flash_error}
         <div class="a4-notice is-bad" role="alert"><strong class="a4-notice-title">{'The App Store could not start that'|i18n( 'extension/exp_app_store' )}</strong><pre class="a4-pre a4-appstore-message">{$flash_error|wash}</pre></div>
+        {/if}
+        {if and( is_set( $flash_notice ), $flash_notice )}
+        <div class="a4-notice is-ok" role="status"><span>{$flash_notice|wash}</span></div>
         {/if}
         {if $error}
         <div class="a4-notice is-warn" role="status"><strong class="a4-notice-title">{'A source did not answer'|i18n( 'extension/exp_app_store' )}</strong> <span>{$error|wash}</span></div>
