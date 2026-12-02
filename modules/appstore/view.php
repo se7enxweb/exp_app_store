@@ -81,7 +81,7 @@ switch ( $page )
         }
         $app = expAppStoreCatalog::mark( $app );
         $installed = expAppStoreCatalog::installed();
-        $row = isset( $installed[$appName] ) ? $installed[$appName] : null;
+        $row = expAppStoreInstaller::installedRow( $appName, $app );
         $releases = array_slice( expAppStoreGitHub::releases( $app['repository'] ), 0, 6 );
         $data = array(
             'app'       => $app,

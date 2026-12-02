@@ -20,13 +20,17 @@ class expAppStoreInstaller
     public static function complete( array $spec )
     {
         $spec += array( 'action' => 'install', 'package' => '', 'version' => '', 'method' => '', 'repository' => '', 'extension' => '',
-                        'key_secret' => '', 'local_changes' => '' );
+                        'key_secret' => '', 'local_changes' => '', 'adopt' => '', 'adopt_version' => '' );
         if ( !expAppStore::isPackageName( $spec['package'] ) )
         {
             return 'Not a package name: ' . $spec['package'];
         }
-        $installed = expAppStoreCatalog::installed();
-        $row = isset( $installed[$spec['package']] ) ? $installed[$spec['package']] : null;
+        $app = expAppStoreSources::app( $spec['package'] );
+        if ( !$app )
+        {
+            return 'No source has ' . $spec['package'];
+        }
+        $row = self::installedRow( $spec['package'], $app );
         if ( $spec['action'] === 'install' && $row )
         {
             return $spec['package'] . ' is installed already (' . $row['version'] . '); update it instead';
@@ -34,11 +38,6 @@ class expAppStoreInstaller
         if ( $spec['action'] === 'update' && !$row )
         {
             return $spec['package'] . ' is not installed; install it first';
-        }
-        $app = expAppStoreSources::app( $spec['package'] );
-        if ( !$app )
-        {
-            return 'No source has ' . $spec['package'];
         }
         if ( $spec['version'] === '' )
         {
@@ -63,6 +62,12 @@ class expAppStoreInstaller
             // an app that is a git working copy stays one; else the site's default
             $spec['method'] = $row && $row['method'] === 'git' ? 'git' : (string)expAppStore::setting( 'Install', 'DefaultMethod', 'composer' );
         }
+        if ( $spec['method'] === 'composer' && $row && $row['method'] === 'files' && $row['extension'] !== '' )
+        {
+            // installed as plain files (no Composer, no git): this run adopts it into Composer
+            $spec['adopt'] = $row['extension'];
+            $spec['adopt_version'] = expAppStore::isVersion( (string)$row['version'] ) ? (string)$row['version'] : '';
+        }
         if ( $spec['method'] === 'git' )
         {
             if ( $spec['repository'] === '' )
@@ -76,5 +81,27 @@ class expAppStoreInstaller
             }
         }
         return $spec;
+    }
+
+    /**
+     * What the site has of an app: its library row by package name, else the row of a plain extension directory with
+     * the app's installer name (an extension copied by hand whose composer.json names no package, or another one).
+     */
+    public static function installedRow( $package, array $app )
+    {
+        $installed = expAppStoreCatalog::installed();
+        if ( isset( $installed[$package] ) )
+        {
+            return $installed[$package];
+        }
+        $dir = $app['installer_name'] !== '' ? $app['installer_name'] : substr( $package, strpos( $package, '/' ) + 1 );
+        foreach ( $installed as $row )
+        {
+            if ( $row['extension'] === $dir && $row['method'] === 'files' )
+            {
+                return $row;
+            }
+        }
+        return null;
     }
 }

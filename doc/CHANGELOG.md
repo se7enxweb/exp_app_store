@@ -11,5 +11,7 @@
   or git (git_manager working copies), local changes refused or stashed, as jobs of expqueue or within the
   request, followed live on the run's page, then the deploy of each node.
 - Added: the policies appstore/read and appstore/install.
+- Added: Update (adopt into Composer) for an app installed as plain files: its local edits are refused or carried
+  over onto the Composer install, and a rollback puts the plain folder back.
 - Updated: the prototype's screens rebuilt from the administration's shared components and tokens, light and dark,
   without inline CSS; the mockup's stylesheet, Tabler icons and Splide are no longer needed.

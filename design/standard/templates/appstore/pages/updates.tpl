@@ -28,7 +28,7 @@
     <tr{if $as_row.state|eq( 'update' )} class="a4-appstore-has-update"{/if}>
         <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_row.name title=$as_row.title tint=$as_row.tint}
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_row.name title=$as_row.title}</strong><br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
-        <td><code class="a4-appstore-mono">{$as_row.version|wash}</code></td>
+        <td><code class="a4-appstore-mono">{$as_row.version|wash}</code>{if $as_row.method|eq( 'files' )} <span class="a4-badge is-warn">{'installed as files'|i18n( 'extension/exp_app_store' )}</span>{/if}</td>
         <td>{if $as_row.latest}<code class="a4-appstore-mono">{$as_row.latest|wash}</code> <span class="a4-muted">{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{/if}</span>{else}–{/if}</td>
         <td>{switch match=$as_row.state}
             {case match='update'}<span class="a4-badge is-warn">{'update'|i18n( 'extension/exp_app_store' )}</span>{/case}
@@ -40,7 +40,7 @@
             <form method="post" action={'appstore/action'|ezurl} data-appstore-confirm="{'Update %name to %version on every node?'|i18n( 'extension/exp_app_store', '', hash( '%name', $as_row.name, '%version', $as_row.latest ) )|wash}">
                 <input type="hidden" name="AppStoreAction" value="update" /><input type="hidden" name="Package" value="{$as_row.name|wash}" />
                 <input type="hidden" name="Version" value="{$as_row.latest|wash}" /><input type="hidden" name="RedirectURI" value="/appstore/view/updates" />
-                <button class="a4-btn a4-btn-small a4-btn-primary" type="submit" name="AppStoreRunButton">{'Update'|i18n( 'extension/exp_app_store' )}</button>
+                <button class="a4-btn a4-btn-small a4-btn-primary" type="submit" name="AppStoreRunButton">{if $as_row.method|eq( 'files' )}{'Update (adopt into Composer)'|i18n( 'extension/exp_app_store' )}{else}{'Update'|i18n( 'extension/exp_app_store' )}{/if}</button>
             </form>{/if}</td>
     </tr>
     {/foreach}

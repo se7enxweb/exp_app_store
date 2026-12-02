@@ -64,7 +64,7 @@ class expAppStoreRun
     public static function validate( array $spec )
     {
         $spec += array( 'action' => '', 'package' => '', 'version' => '', 'method' => '', 'extension' => '', 'repository' => '',
-                        'key_secret' => '', 'local_changes' => '', 'of' => '' );
+                        'key_secret' => '', 'local_changes' => '', 'of' => '', 'adopt' => '', 'adopt_version' => '' );
         if ( !in_array( $spec['action'], self::ACTIONS, true ) )
         {
             return 'Unknown action: ' . $spec['action'];
@@ -80,9 +80,9 @@ class expAppStoreRun
             {
                 return 'A rollback is not rolled back; install the version you want instead';
             }
-            foreach ( array( 'package', 'method', 'extension', 'repository', 'key_secret' ) as $key )
+            foreach ( array( 'package', 'method', 'extension', 'repository', 'key_secret', 'adopt', 'adopt_version' ) as $key )
             {
-                $spec[$key] = $of->data['spec'][$key];
+                $spec[$key] = isset( $of->data['spec'][$key] ) ? $of->data['spec'][$key] : '';
             }
             $spec['version'] = $of->data['spec']['version'];
             return $spec;
@@ -111,6 +111,16 @@ class expAppStoreRun
         if ( !in_array( $spec['local_changes'], array( 'refuse', 'stash' ), true ) )
         {
             return 'Local changes: refuse or stash';
+        }
+        // adopt: an extension installed as plain files (extension/<adopt>, version adopt_version) that this run brings
+        // under Composer
+        if ( $spec['adopt'] !== '' )
+        {
+            if ( $spec['method'] !== 'composer' || !preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $spec['adopt'] )
+                 || ( $spec['adopt_version'] !== '' && !expAppStore::isVersion( $spec['adopt_version'] ) ) )
+            {
+                return 'Adopting into Composer: an extension directory name and its installed version, with the Composer method';
+            }
         }
         if ( $spec['method'] === 'git' )
         {

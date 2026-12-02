@@ -56,6 +56,24 @@ For each node, through the kernel's `expClusterRemote` (ssh with BatchMode, `Ssh
 When a node fails, its own step has already put it back (the snapshot, the earlier checkout), and the run rolls back
 the nodes done before it, newest first. The site never stays half updated.
 
+## Adopt into Composer
+
+An app installed as plain files (a folder under `extension/` that is neither in `composer.lock` nor a git working
+copy; the Library and Updates pages mark it "installed as files") is updated with **Update (adopt into Composer)**.
+With the composer method the run takes it over, on every node:
+
+1. the folder moves into the run's snapshot directory (`.../b`), and the release it says it is (its own version,
+   from extension.xml, ezinfo.php or composer.json) is downloaded next to it (`.../a`);
+2. the difference between the two is the site's local edits, written to `adopt.patch` and shown in the log
+   ("Local edits against release ...");
+3. with the local changes policy **refuse** and a non-empty patch, the folder goes back as it was and the run stops;
+   with **stash**, or when there are no edits, Composer installs the new release through the guarded update above
+   (only that package and its dependencies), then the patch is applied on top (`patch -p1 --forward`) and the log
+   says "Applied the local edits"; a hunk that no longer applies fails the node, which puts everything back.
+
+A rollback removes the package from `composer.json` and `composer.lock` again (the snapshot) and puts the plain
+folder, with its edits, back where it was.
+
 ## Rollback
 
 A finished run can be rolled back from its page (or `appstore.php rollback <run>`): a new run, on every node,

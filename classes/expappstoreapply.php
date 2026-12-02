@@ -132,6 +132,15 @@ class expAppStoreApply
         }
         $this->say( 'Snapshot ' . $spec['id'] . ': composer.json and composer.lock as they were before this run.' );
         $write = function ( $chunk ) { $this->say( rtrim( $chunk, "\n" ) ); };
+        $adopt = null;
+        if ( !empty( $spec['adopt'] ) )
+        {
+            $adopt = $this->adoptPrepare( $spec );
+            if ( $adopt === false )
+            {
+                return false;
+            }
+        }
 
         $this->say( '$ composer require ' . $spec['package'] . ':' . $spec['version'] . ' --no-update' );
         $require = $manager->run( array( 'require', $spec['package'] . ':' . $spec['version'], '--no-update', '--no-ansi' ), null, $write );
@@ -177,7 +186,187 @@ class expAppStoreApply
             $this->putBack( $spec['id'] );
             return false;
         }
+        if ( $adopt && $adopt['size'] > 0 && !$this->adoptApplyPatch( $spec, $adopt ) )
+        {
+            $this->putBack( $spec['id'] );
+            return false;
+        }
         return true;
+    }
+
+    /**
+     * Adopting an extension installed as plain files into Composer, before Composer runs: the folder moves into the
+     * run's snapshot (<snapshot>/b, the backup, put back by a rollback), the package's dist of the SAME installed
+     * version is fetched (<snapshot>/a), and the difference between the two is the site's local edits
+     * (<snapshot>/adopt.patch, shown in the log). With local changes refused, edits stop the run and the folder goes
+     * back; with stash they are applied on top of the new version after Composer (adoptApplyPatch()).
+     *
+     * @return array|false hash dir, patch (file), size (bytes, 0: no local edits)
+     */
+    protected function adoptPrepare( array $spec )
+    {
+        $dir = $spec['adopt'];
+        $root = expAppStore::root();
+        $src = $root . '/extension/' . $dir;
+        $snap = eZUpdateSnapshot::directory() . '/' . $spec['id'];
+        if ( !is_dir( $src ) || is_link( $src ) )
+        {
+            $this->say( 'FAIL extension/' . $dir . ' is not a folder to adopt' );
+            return false;
+        }
+        if ( file_exists( $src . '/.git' ) )
+        {
+            $this->say( 'FAIL extension/' . $dir . ' is a git working copy; update it with the git method' );
+            return false;
+        }
+        $this->say( 'Adopting extension/' . $dir . ' (installed as files, version ' . ( $spec['adopt_version'] !== '' ? $spec['adopt_version'] : 'unknown' ) . ') into Composer.' );
+        // the dist of the version installed now, to tell the site's own edits from the release
+        $distUrl = '';
+        $app = expAppStoreSources::app( $spec['package'] );
+        foreach ( $app ? $app['versions'] : array() as $v )
+        {
+            if ( $spec['adopt_version'] !== '' && expAppStore::normalize( $v['version'] ) === expAppStore::normalize( $spec['adopt_version'] ) && $v['dist_url'] !== '' )
+            {
+                $distUrl = $v['dist_url'];
+                break;
+            }
+        }
+        if ( $distUrl === '' )
+        {
+            $this->say( 'FAIL no release ' . $spec['adopt_version'] . ' of ' . $spec['package'] . ' to compare extension/' . $dir . ' with, so its local edits are unknown; nothing was changed' );
+            return false;
+        }
+        expAppStore::writeJson( $snap . '/adopt.json', array( 'dir' => $dir, 'version' => $spec['adopt_version'], 'time' => time() ) );
+        if ( !@rename( $src, $snap . '/b' ) )
+        {
+            $this->say( 'FAIL could not move extension/' . $dir . ' into the snapshot' );
+            return false;
+        }
+        $this->say( 'Moved extension/' . $dir . ' aside: ' . $snap . '/b (the backup a rollback puts back).' );
+        $zip = $snap . '/dist.zip';
+        if ( !$this->download( $distUrl, $zip ) || !$this->unzip( $zip, $snap . '/dist' ) )
+        {
+            $this->adoptRestore( $spec['id'] );
+            $this->say( 'FAIL could not fetch the dist of ' . $spec['package'] . ' ' . $spec['adopt_version'] . ' (' . $distUrl . ')' );
+            return false;
+        }
+        $top = glob( $snap . '/dist/*', GLOB_ONLYDIR ) ?: array();
+        @rename( count( $top ) === 1 ? $top[0] : $snap . '/dist', $snap . '/a' );
+        $diff = $this->exec( array( 'diff', '-ruN', '--exclude=.git', 'a', 'b' ), $snap );
+        if ( $diff['exit'] > 1 )
+        {
+            $this->adoptRestore( $spec['id'] );
+            $this->say( 'FAIL diff could not compare the folder with the release: ' . $diff['output'] );
+            return false;
+        }
+        file_put_contents( $snap . '/adopt.patch', $diff['output'] );
+        $size = strlen( $diff['output'] );
+        if ( $size === 0 )
+        {
+            $this->say( 'Local edits: none; extension/' . $dir . ' is release ' . $spec['adopt_version'] . ' as published.' );
+            return array( 'dir' => $dir, 'patch' => $snap . '/adopt.patch', 'size' => 0 );
+        }
+        preg_match_all( '/^\+\+\+ b\/(\S+)/m', $diff['output'], $files );
+        $this->say( 'Local edits against release ' . $spec['adopt_version'] . ': ' . count( $files[1] ) . ' file(s), patch ' . $snap . '/adopt.patch:' );
+        $this->say( implode( "\n", array_slice( explode( "\n", rtrim( $diff['output'] ) ), 0, 120 ) ) );
+        if ( $spec['local_changes'] !== 'stash' )
+        {
+            $this->adoptRestore( $spec['id'] );
+            $this->say( 'FAIL extension/' . $dir . ' has local edits; with local changes stashed they are applied on top of the new version' );
+            return false;
+        }
+        return array( 'dir' => $dir, 'patch' => $snap . '/adopt.patch', 'size' => $size );
+    }
+
+    /** The site's local edits on top of the version Composer installed (patch -p1, never forcing) */
+    protected function adoptApplyPatch( array $spec, array $adopt )
+    {
+        $target = expAppStore::root() . '/extension/' . $adopt['dir'];
+        $this->say( '$ patch -p1 --forward --batch -d extension/' . $adopt['dir'] . ' -i ' . $adopt['patch'] );
+        $result = $this->exec( array( 'patch', '-p1', '--forward', '--batch', '--no-backup-if-mismatch', '-d', $target, '-i', $adopt['patch'] ), $target );
+        $this->say( trim( $result['output'] ) );
+        if ( $result['exit'] !== 0 )
+        {
+            $this->say( 'FAIL the local edits do not apply to ' . $spec['package'] . ' ' . $spec['version'] . '; the run is rolled back, the edits stay in ' . $adopt['patch'] );
+            return false;
+        }
+        $this->say( 'Applied the local edits on top of ' . $spec['package'] . ' ' . $spec['version'] . '.' );
+        return true;
+    }
+
+    /**
+     * The adopted folder back in extension/<dir> (from <snapshot>/b); what Composer installed there is moved into the
+     * snapshot first. Nothing is deleted.
+     */
+    protected function adoptRestore( $id )
+    {
+        $snap = eZUpdateSnapshot::directory() . '/' . $id;
+        $info = expAppStore::readJson( $snap . '/adopt.json' );
+        if ( !$info || !is_dir( $snap . '/b' ) )
+        {
+            return true;
+        }
+        $dst = expAppStore::root() . '/extension/' . $info['dir'];
+        if ( file_exists( $dst ) )
+        {
+            @rename( $dst, $snap . '/composer-' . $info['dir'] . '-' . time() );
+        }
+        if ( !@rename( $snap . '/b', $dst ) )
+        {
+            $this->say( 'FAIL could not put extension/' . $info['dir'] . ' back from ' . $snap . '/b' );
+            return false;
+        }
+        $this->say( 'Put the plain folder extension/' . $info['dir'] . ' back.' );
+        return true;
+    }
+
+    protected function download( $url, $file )
+    {
+        if ( !preg_match( '#^https://#', $url ) || !function_exists( 'curl_init' ) )
+        {
+            return false;
+        }
+        $out = fopen( $file, 'w' );
+        $curl = curl_init( $url );
+        curl_setopt_array( $curl, array( CURLOPT_FILE => $out, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5,
+            CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_TIMEOUT => 120,
+            CURLOPT_USERAGENT => 'Exponential-AppStore/1.0 (+https://github.com/se7enxweb/exp_app_store)' ) );
+        $ok = curl_exec( $curl );
+        $status = (int)curl_getinfo( $curl, CURLINFO_RESPONSE_CODE );
+        fclose( $out );
+        return $ok && $status >= 200 && $status < 300 && filesize( $file ) > 0;
+    }
+
+    protected function unzip( $zip, $dir )
+    {
+        if ( class_exists( 'ZipArchive' ) )
+        {
+            $archive = new ZipArchive();
+            if ( $archive->open( $zip ) !== true )
+            {
+                return false;
+            }
+            $ok = $archive->extractTo( $dir );
+            $archive->close();
+            return $ok;
+        }
+        return $this->exec( array( 'unzip', '-q', $zip, '-d', $dir ), dirname( $zip ) )['exit'] === 0;
+    }
+
+    /** A program without a shell: exit, output (stdout and stderr) */
+    protected function exec( array $command, $cwd )
+    {
+        $pipes = array();
+        $process = proc_open( $command, array( 0 => array( 'pipe', 'r' ), 1 => array( 'pipe', 'w' ), 2 => array( 'pipe', 'w' ) ), $pipes, $cwd );
+        if ( !is_resource( $process ) )
+        {
+            return array( 'exit' => -1, 'output' => $command[0] . ' could not start' );
+        }
+        fclose( $pipes[0] );
+        $output = (string)stream_get_contents( $pipes[1] ) . (string)stream_get_contents( $pipes[2] );
+        fclose( $pipes[1] );
+        fclose( $pipes[2] );
+        return array( 'exit' => proc_close( $process ), 'output' => $output );
     }
 
     /**
@@ -242,10 +431,13 @@ class expAppStoreApply
         {
             $this->say( 'FAIL putting the snapshot back failed too' . ( $back['foreign'] ? ' (it would touch ' . implode( ', ', $back['foreign'] ) . ')' : '' )
                 . '; composer.json and composer.lock are the snapshot\'s, vendor/ needs a look' );
+            $this->adoptRestore( $id );
             return false;
         }
-        return true;
+        // an adopted extension: its plain folder goes back where Composer had put the package
+        return $this->adoptRestore( $id );
     }
+
     protected function viaGit( array $spec )
     {
         if ( !class_exists( 'GitManagerWorkingCopy' ) )

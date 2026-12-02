@@ -93,7 +93,7 @@
             {if $as_row}
             <dl class="a4-facts is-rows">
                 <div><dt>{'Installed'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-appstore-mono">{$as_row.version|wash}</code></dd></div>
-                <div><dt>{'Installed with'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_row.method|wash}</dd></div>
+                <div><dt>{'Installed with'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $as_row.method|eq( 'files' )}{'files (no Composer, no git): an update adopts it into Composer'|i18n( 'extension/exp_app_store' )}{else}{$as_row.method|wash}{/if}</dd></div>
                 {if $as_row.extension}<div><dt>{'Extension'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_row.extension|wash} {if $as_row.active}<span class="a4-badge is-ok">{'active'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge">{'not active'|i18n( 'extension/exp_app_store' )}</span>{/if}</dd></div>{/if}
             </dl>
             {/if}
@@ -121,7 +121,7 @@
                     <label class="a4-check"><input type="radio" name="LocalChanges" value="stash"{if $data.local_changes|eq( 'stash' )} checked="checked"{/if} /> {'Stash them first (git stash)'|i18n( 'extension/exp_app_store' )}</label>
                 </fieldset>
                 <p class="a4-help">{'Runs on %count node(s): %nodes. Autoloads, caches and the deploy follow; a failure rolls back every node.'|i18n( 'extension/exp_app_store', '', hash( '%count', $data.nodes|count, '%nodes', $data.nodes|implode( ', ' ) ) )|wash}</p>
-                <button class="a4-btn a4-btn-primary a4-btn-large" type="submit" name="AppStoreRunButton" data-ezx-busy="{'Working…'|i18n( 'extension/exp_app_store' )}">{if $as_app.has_update}{'Update'|i18n( 'extension/exp_app_store' )}{elseif $as_row}{'Change version'|i18n( 'extension/exp_app_store' )}{else}{'Get'|i18n( 'extension/exp_app_store' )}{/if}</button>
+                <button class="a4-btn a4-btn-primary a4-btn-large" type="submit" name="AppStoreRunButton" data-ezx-busy="{'Working…'|i18n( 'extension/exp_app_store' )}">{if and( $as_row, $as_row.method|eq( 'files' ) )}{'Update (adopt into Composer)'|i18n( 'extension/exp_app_store' )}{elseif $as_app.has_update}{'Update'|i18n( 'extension/exp_app_store' )}{elseif $as_row}{'Change version'|i18n( 'extension/exp_app_store' )}{else}{'Get'|i18n( 'extension/exp_app_store' )}{/if}</button>
             </form>
             {elseif $can_install|not}
             <p class="a4-muted">{'Installing needs the policy appstore/install.'|i18n( 'extension/exp_app_store' )}</p>
