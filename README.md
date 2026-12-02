@@ -37,6 +37,9 @@ Administrator role the policies `appstore/*`. The details, the refresh timer and
 
 ## Documentation
 
+- [doc/buyer-guide.md](doc/buyer-guide.md): finding, buying and installing apps, licenses, refunds, where purchases
+  show (German: [doc/ger-de/buyer-guide.md](doc/ger-de/buyer-guide.md))
+- [doc/BUYING.md](doc/BUYING.md): buying from the admin, the technical flow and its settings
 - [doc/INSTALL.md](doc/INSTALL.md): installing the extension and the refresh timer
 - [doc/CONFIGURATION.md](doc/CONFIGURATION.md): appstore.ini, setting by setting
 - [doc/INSTALLING_APPS.md](doc/INSTALLING_APPS.md): how an install, update and rollback run on every node
