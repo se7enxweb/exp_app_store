@@ -294,5 +294,10 @@ $Result['path'] = array(
     array( 'url' => false, 'text' => $page === 'app-detail' && $appName !== '' ? $appName : ezpI18n::tr( 'extension/exp_app_store', $titles[$page] ) ),
 );
 $Result['navigation_part'] = 'expappstorenavigationpart';
-// No admin sidebar: the App Store brings its own navigation.
-$Result['content_info'] = array( 'persistent_variable' => array( 'left_menu' => false, 'extra_menu' => false ) );
+// No admin sidebar: the App Store brings its own navigation. The scripts the templates require (ezscript_require:
+// javascript/appstore.js) are kept in the module's persistent variable, which the pagelayout's ezscript_load prints:
+// a persistent variable set here without them dropped the store's script, so its shelf arrows, confirmations, run
+// progress and the left column tab did nothing.
+$persistent = class_exists( 'ezjscPackerTemplateFunctions' ) ? ezjscPackerTemplateFunctions::getPersistentVariable() : null;
+$Result['content_info'] = array( 'persistent_variable' => array_merge( is_array( $persistent ) ? $persistent : array(),
+                                                                       array( 'left_menu' => false, 'extra_menu' => false ) ) );
