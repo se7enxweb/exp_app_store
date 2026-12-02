@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2 (2026-12-02)
+
+- Fixed: a page of Downloads holds [AppStore] DownloadsPerPage apps (48), so a store whose own Downloads page shows
+  one page of the ranking lists as many apps as before 1.0.1.
+
 ## 1.0.1 (2026-12-02)
 
 - Fixed: the store renders fast for its visitors: the curated entries are kept in <var>/appstore/curated.json until
