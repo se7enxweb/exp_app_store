@@ -45,6 +45,16 @@ Copy the settings you change into `settings/override/appstore.ini.append.php`.
 app goes to the category whose words match its name, keywords and description best) and `TypeCategory[<type>]=<id>`
 for the rest.
 
+## [Curated]
+
+Hand-written entries of the site, such as an extension directory of content objects (exponential.earth's
+/extensions): `Enabled=enabled`, the root (`RootNodeID` or `RootRemoteID`), `ClassIdentifier` and
+`Attributes[<role>]=<attribute>` for the roles package, brief, intro, version, status, compatible, url, image, icon
+and screenshots. An entry is found by its package name and shown on the app's page above the sources' data (the
+curated description, screenshots, version, compatibility, link and its directory category, the parent folder) and on
+Discover by category. The entries are read with the visibility ignored, so the directory can be hidden once the store
+shows it; an entry without a package name is listed as "not yet packaged". Off by default.
+
 ## [Install]
 
 | Setting | Meaning |

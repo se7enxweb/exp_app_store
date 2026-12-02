@@ -134,6 +134,29 @@ TypeCategory[metapackage]=libraries
 TypeCategory[project]=projects
 TypeCategory[ezpublish-legacy]=projects
 
+[Curated]
+# Hand-written entries of the site (an extension directory of content objects, such as exponential.earth's
+# /extensions): found by their package name, shown on the app's page above the sources' data and on Discover by
+# their directory category (the parent folder). Read with the visibility ignored, so the directory can be hidden
+# once the store shows it. An entry without a package name is listed as "not yet packaged". doc/CONFIGURATION.md.
+Enabled=disabled
+# The root of the entries: a node id, or the remote id of its object (the remote id wins when both are set)
+RootNodeID=
+RootRemoteID=
+ClassIdentifier=project
+# The attribute of each role in that class
+Attributes[]
+Attributes[package]=composer
+Attributes[brief]=brief
+Attributes[intro]=intro
+Attributes[version]=version
+Attributes[status]=status
+Attributes[compatible]=compatible_with
+Attributes[url]=external_url
+Attributes[image]=screenshot
+Attributes[icon]=icon
+Attributes[screenshots]=screenshots
+
 [Install]
 # How an app is installed, updated and rolled back (doc/INSTALLING_APPS.md):
 #   composer: composer require of the exact version, with a snapshot of composer.json and composer.lock taken

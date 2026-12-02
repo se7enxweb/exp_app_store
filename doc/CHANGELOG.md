@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Added: curated content (appstore.ini [Curated], expAppStoreCurated): the site's hand-written entries, such as an
+  extension directory of content objects, found by package name and shown on the app's page above the sources' data
+  and on Discover by their directory category; entries without a package are "not yet packaged". Off by default.
+
 ## 1.0.0 (2026-12-01)
 
 - Added: the App Store tab in every admin design (admin, admin3, admin4, admin4l), with its own navigation:

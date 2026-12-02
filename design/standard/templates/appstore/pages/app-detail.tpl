@@ -1,8 +1,10 @@
 {* One app: what it is, what this site has of it, install or update it on every node, its releases and history.
    $data: app (detail, marked), row (the library row or null), releases (GitHub), versions (stable, newest first),
-   runs, methods, default_method, nodes, local_changes, github, categories. *}
+   runs, methods, default_method, nodes, local_changes, github, categories, curated (the site's hand-written entry or
+   null, appstore.ini [Curated]). *}
 {if $data.app|not}
 <div class="a4-empty">{'This app is not in any source of this site.'|i18n( 'extension/exp_app_store' )}</div>
+{if and( is_set( $data.curated ), $data.curated )}{include uri='design:appstore/parts/curated.tpl' entry=$data.curated}{/if}
 {else}
 {def $as_app = $data.app
      $as_row = $data.row
@@ -37,6 +39,8 @@
         <div><dt>{'Latest'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $as_app.latest}{$as_app.latest|wash}{else}–{/if}</dd></div>
     </dl>
 </header>
+
+{if and( is_set( $data.curated ), $data.curated )}{include uri='design:appstore/parts/curated.tpl' entry=$data.curated}{/if}
 
 <div class="a4-appstore-detail">
 <div class="a4-appstore-detail-main">

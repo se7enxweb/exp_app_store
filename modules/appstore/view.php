@@ -58,6 +58,8 @@ switch ( $page )
 {
     case 'discover':
         $data = expAppStoreCatalog::discover( 12 );
+        // the site's hand-written entries (appstore.ini [Curated]), by their directory category
+        $data['curated'] = expAppStoreCurated::byCategory();
         break;
 
     case 'search':
@@ -83,7 +85,7 @@ switch ( $page )
         if ( !$app )
         {
             $error = expAppStoreHttp::$error ? expAppStoreHttp::$error : 'No source has ' . $appName;
-            $data = array( 'name' => $appName, 'app' => null );
+            $data = array( 'name' => $appName, 'app' => null, 'curated' => expAppStoreCurated::forPackage( $appName ) );
             break;
         }
         $app = expAppStoreCatalog::mark( $app );
@@ -103,6 +105,8 @@ switch ( $page )
             'github'    => expAppStoreGitHub::slug( $app['repository'] ),
             'categories' => expAppStore::categories(),
             'blocked'   => expAppStoreRun::blockedReason(),
+            // the site's hand-written entry of this package (appstore.ini [Curated]), shown above the sources' data
+            'curated'   => expAppStoreCurated::forPackage( $appName ),
             'runner'    => expAppStoreRun::runner(),
         );
         foreach ( $data['versions'] as $key => $version )
