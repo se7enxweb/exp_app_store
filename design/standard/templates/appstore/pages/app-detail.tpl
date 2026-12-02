@@ -73,8 +73,8 @@
     <section class="a4-appstore-section" aria-labelledby="app-versions">
         <h2 class="a4-h2" id="app-versions">{'Versions'|i18n( 'extension/exp_app_store' )}</h2>
         <div class="a4-table-wrap">
-        <table class="a4-table">
-            <thead><tr>{include uri='design:appstore/parts/th.tpl' key='version' label='Version'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='php' label='PHP' sort=$sort}<th scope="col">{'Here'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
+        <table class="a4-table a4-appstore-table">
+            <thead><tr>{include uri='design:appstore/parts/th.tpl' key='version' label='Version'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='php' label='PHP' sort=$sort}{include uri='design:appstore/parts/th.tpl' key='here' label='Here'|i18n( 'extension/exp_app_store' ) sort=$sort}</tr></thead>
             <tbody>
             {foreach $data.versions as $as_version}
             <tr><td><code class="a4-appstore-mono">{$as_version.version|wash}</code></td><td>{if $as_version.time}{$as_version.time|l10n( 'shortdate' )}{/if}</td>

@@ -32,7 +32,7 @@
 <section class="a4-appstore-section" aria-labelledby="info-nodes">
     <h2 class="a4-h2" id="info-nodes">{'Nodes'|i18n( 'extension/exp_app_store' )}</h2>
     <p class="a4-muted">{if $data.nodes.cluster}{'From settings/cluster.ini [ClusterSettings] HostList[]: an install runs on each, one after the other.'|i18n( 'extension/exp_app_store' )}{else}{'No settings/cluster.ini hosts: installs run on this installation only.'|i18n( 'extension/exp_app_store' )}{/if}</p>
-    <div class="a4-table-wrap"><table class="a4-table">
+    <div class="a4-table-wrap"><table class="a4-table a4-appstore-table">
         <thead><tr>{include uri='design:appstore/parts/th.tpl' key='node' label='Node'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='ssh' label='ssh' sort=$sort}{include uri='design:appstore/parts/th.tpl' key='root' label='Root'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='engine' label='Engine'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='user' label='User'|i18n( 'extension/exp_app_store' ) sort=$sort}</tr></thead>
         <tbody>{foreach $data.hosts as $as_host}<tr><td>{$as_host.name|wash}</td><td>{$as_host.ssh|wash}</td><td><code class="a4-appstore-mono">{$as_host.root|wash}</code></td><td>{$as_host.engine|wash}</td><td>{$as_host.user|wash}</td></tr>{/foreach}</tbody>
     </table></div>

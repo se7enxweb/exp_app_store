@@ -32,7 +32,7 @@
         {include uri='design:appstore/parts/th.tpl' key='vendor' label='Vendor'|i18n( 'extension/exp_app_store' ) sort=$sort}
         {include uri='design:appstore/parts/th.tpl' key='downloads' label='Downloads'|i18n( 'extension/exp_app_store' ) sort=$sort class='a4-num'}
         {include uri='design:appstore/parts/th.tpl' key='stars' label='Stars'|i18n( 'extension/exp_app_store' ) sort=$sort class='a4-num'}
-        <th scope="col">{'Here'|i18n( 'extension/exp_app_store' )}</th>
+        {include uri='design:appstore/parts/th.tpl' key='here' label='Here'|i18n( 'extension/exp_app_store' ) sort=$sort}
         <th scope="col" class="a4-end"><span class="a4-sr-only">{'Actions'|i18n( 'extension/exp_app_store' )}</span></th>
     </tr></thead>
     <tbody>

@@ -105,11 +105,16 @@ switch ( $page )
             'blocked'   => expAppStoreRun::blockedReason(),
             'runner'    => expAppStoreRun::runner(),
         );
+        foreach ( $data['versions'] as $key => $version )
+        {
+            $data['versions'][$key]['here'] = $version['version'] === $app['installed'] ? 0 : 1;
+        }
         $sortSpec = array(
             'columns' => array(
                 'version'  => array( 'field' => 'version', 'type' => 'version' ),
                 'released' => array( 'field' => 'time', 'type' => 'date' ),
                 'php'      => array( 'field' => 'php', 'type' => 'text' ),
+                'here'     => array( 'field' => 'here', 'type' => 'number' ),
             ),
             'default' => 'released', 'order' => 'desc', 'rows' => 'versions',
             'base' => 'appstore/view/app-detail/(vendor)/' . $vendor . '/(package)/' . $package,
@@ -255,6 +260,10 @@ switch ( $page )
         if ( $category !== '' && isset( $labels[$category] ) )
         {
             $data = expAppStoreCatalog::category( $category, 1, 100000 );
+            foreach ( $data['apps'] as $index => $app )
+            {
+                $data['apps'][$index]['state_rank'] = $app['has_update'] ? 0 : ( $app['installed'] !== '' ? 1 : 2 );
+            }
             $data['category'] = $category;
             $data['label'] = $labels[$category];
             $sortSpec = array(
@@ -263,6 +272,7 @@ switch ( $page )
                     'vendor'    => array( 'field' => 'vendor', 'type' => 'text' ),
                     'downloads' => array( 'field' => 'downloads', 'type' => 'number' ),
                     'stars'     => array( 'field' => 'favers', 'type' => 'number' ),
+                    'here'      => array( 'field' => 'state_rank', 'type' => 'number' ),
                 ),
                 'default' => 'downloads', 'order' => 'desc', 'rows' => 'apps', 'paged' => true,
                 'base' => 'appstore/view/categories/(category)/' . $category . $viewParam,

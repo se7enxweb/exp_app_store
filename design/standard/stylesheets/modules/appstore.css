@@ -214,7 +214,7 @@
 /* The buttons of an app in a list: Open, Install, Update, Remove, its source */
 .a4-appstore-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a4-space-2); }
 .a4-appstore-actions form { display: inline-flex; margin: 0; }
-td .a4-appstore-actions { justify-content: flex-end; }
+td .a4-appstore-actions { justify-content: flex-end; flex-wrap: nowrap; }
 
 /* The featured banners: the mockup's hero slider, a dark panel for the text with the app's colour and the accent
    as diagonal bands at its end (the text keeps the panel's contrast in both themes) */
