@@ -16,20 +16,21 @@
 <nav aria-label="{'Show'|i18n( 'extension/exp_app_store' )}">
 <ul class="a4-tabs">
     {foreach $data.filters as $as_filter}
-    <li><a href={concat( 'appstore/view/library/(filter)/', $as_filter )|ezurl}{if $as_filter|eq( $data.filter )} class="is-current" aria-current="page"{/if}>{$as_filter|i18n( 'extension/exp_app_store' )|wash}</a></li>
+    <li><a href={concat( 'appstore/view/library/(filter)/', $as_filter, $sort.param )|ezurl}{if $as_filter|eq( $data.filter )} class="is-current" aria-current="page"{/if}>{$as_filter|i18n( 'extension/exp_app_store' )|wash}</a></li>
     {/foreach}
 </ul>
 </nav>
 {* the table, kept until the library changes (its state key) or the filter does *}
-{cache-block keys=array( 'appstore-library', $data.cache_key ) ignore_content_expiry}
+{cache-block keys=array( 'appstore-library', $data.cache_key, $sort.sort, $sort.order ) ignore_content_expiry}
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
     <thead><tr>
-        <th scope="col">{'App'|i18n( 'extension/exp_app_store' )}</th>
-        <th scope="col">{'Version'|i18n( 'extension/exp_app_store' )}</th>
-        <th scope="col">{'Installed with'|i18n( 'extension/exp_app_store' )}</th>
-        <th scope="col">{'Extension'|i18n( 'extension/exp_app_store' )}</th>
-        <th scope="col">{'Required by the site'|i18n( 'extension/exp_app_store' )}</th>
+        {include uri='design:appstore/parts/th.tpl' key='app' label='App'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='version' label='Version'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='method' label='Installed with'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='extension' label='Extension'|i18n( 'extension/exp_app_store' ) sort=$sort}
+        {include uri='design:appstore/parts/th.tpl' key='required' label='Required by the site'|i18n( 'extension/exp_app_store' ) sort=$sort}
         {if $can_install}<th scope="col"><span class="a4-sr-only">{'Remove'|i18n( 'extension/exp_app_store' )}</span></th>{/if}
     </tr></thead>
     <tbody>
@@ -38,6 +39,7 @@
         <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_row.name title=$as_row.title tint=$as_row.tint}
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_row.name title=$as_row.title}</strong><br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
         <td><code class="a4-appstore-mono">{$as_row.version|wash}</code>{if $as_row.git}{if $as_row.git.tag}{elseif $as_row.git.branch} <span class="a4-tag">{$as_row.git.branch|wash}</span>{/if}{/if}</td>
+        <td>{if $as_row.time}{$as_row.time|l10n( 'shortdate' )}{else}<span class="a4-muted">–</span>{/if}</td>
         <td>{if $as_row.method|eq( 'files' )}<span class="a4-badge is-warn">{'installed as files'|i18n( 'extension/exp_app_store' )}</span>{else}{$as_row.method|wash}{/if}</td>
         <td>{if $as_row.extension}{$as_row.extension|wash} {if $as_row.active}<span class="a4-badge is-ok">{'active'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge">{'off'|i18n( 'extension/exp_app_store' )}</span>{/if}{else}<span class="a4-muted">–</span>{/if}</td>
         <td>{if $as_row.direct}<code class="a4-appstore-mono">{$as_row.constraint|wash}</code>{else}<span class="a4-muted">{'dependency'|i18n( 'extension/exp_app_store' )}</span>{/if}</td>

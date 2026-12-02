@@ -74,7 +74,7 @@
         <h2 class="a4-h2" id="app-versions">{'Versions'|i18n( 'extension/exp_app_store' )}</h2>
         <div class="a4-table-wrap">
         <table class="a4-table">
-            <thead><tr><th scope="col">{'Version'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'Released'|i18n( 'extension/exp_app_store' )}</th><th scope="col">PHP</th><th scope="col">{'Here'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
+            <thead><tr>{include uri='design:appstore/parts/th.tpl' key='version' label='Version'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='released' label='Released'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='php' label='PHP' sort=$sort}<th scope="col">{'Here'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
             <tbody>
             {foreach $data.versions as $as_version}
             <tr><td><code class="a4-appstore-mono">{$as_version.version|wash}</code></td><td>{if $as_version.time}{$as_version.time|l10n( 'shortdate' )}{/if}</td>
@@ -139,7 +139,7 @@
         <div class="a4-card-body">
             <dl class="a4-facts is-rows">
                 <div><dt>{'Vendor'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_app.vendor|wash}</dd></div>
-                {if $as_app.authors|count}<div><dt>{'Authors'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $as_app.authors as $as_author sequence array( '', ', ' ) as $as_sep}{$as_sep}{first_set( $as_author.name, '' )|wash}{/foreach}</dd></div>{/if}
+                {if $as_app.authors|count}<div><dt>{'Authors'|i18n( 'extension/exp_app_store' )}</dt><dd>{foreach $as_app.authors as $as_author}{delimiter}, {/delimiter}{first_set( $as_author.name, '' )|wash}{/foreach}</dd></div>{/if}
                 {if $as_app.php}<div><dt>PHP</dt><dd><code class="a4-appstore-mono">{$as_app.php|wash}</code></dd></div>{/if}
                 {if $as_app.repository}<div><dt>{'Repository'|i18n( 'extension/exp_app_store' )}</dt><dd><a href="{$as_app.repository|wash}" target="_blank" rel="noopener noreferrer">{$as_app.repository|wash}</a></dd></div>{/if}
                 {if $as_app.homepage}<div><dt>{'Homepage'|i18n( 'extension/exp_app_store' )}</dt><dd><a href="{$as_app.homepage|wash}" target="_blank" rel="noopener noreferrer">{$as_app.homepage|wash}</a></dd></div>{/if}
