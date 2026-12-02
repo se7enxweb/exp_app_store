@@ -60,7 +60,7 @@ switch ( $page )
         if ( $query !== '' )
         {
             $result = expAppStoreSources::search( $query, (int)floor( $offset / $perPage ) + 1, $perPage, '',
-                $scope === 'all' ? '' : 'ezpublish-legacy-extension' );
+                $scope === 'all' ? '' : 'exponential-extension' );
         }
         $result['results'] = expAppStoreCatalog::markAll( $result['results'] );
         $data = array( 'query' => $query, 'query_url' => rawurlencode( $query ), 'scope' => $scope, 'result' => $result );

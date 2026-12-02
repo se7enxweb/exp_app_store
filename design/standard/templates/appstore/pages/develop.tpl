@@ -7,14 +7,15 @@
 </header>
 <ol class="a4-steps a4-appstore-steps">
     <li><strong>{'A Composer package'|i18n( 'extension/exp_app_store' )}</strong>
-        <p>{'Give the extension a composer.json of the type ezpublish-legacy-extension, with its directory name in extra:'|i18n( 'extension/exp_app_store' )}</p>
+        <p>{'Give the extension a composer.json of the type exponential-extension, with its directory name in extra:'|i18n( 'extension/exp_app_store' )}</p>
         <pre class="a4-pre">{literal}{
     "name": "acme/acme_gallery",
-    "type": "ezpublish-legacy-extension",
+    "type": "exponential-extension",
     "license": "GPL-2.0-or-later",
-    "require": { "php": ">=7.4", "se7enxweb/exponential-legacy-installer": "*" },
-    "extra": { "installer-name": "acme_gallery" }
-}{/literal}</pre></li>
+    "require": { "php": ">=7.4", "se7enxweb/exponential-legacy-installer": "^2.2.6" },
+    "extra": { "exponential-extension-name": "acme_gallery" }
+}{/literal}</pre>
+        <p>{'The installer 2.2.6 and later places this type in extension/. Extensions of the original type ezpublish-legacy-extension keep working and are listed the same.'|i18n( 'extension/exp_app_store' )}</p></li>
     <li><strong>{'Its version in the extension'|i18n( 'extension/exp_app_store' )}</strong>
         <p>{'ezinfo.php (Version) and extension.xml (metadata version) state the release, so the Library shows it for copies installed with git or by hand too.'|i18n( 'extension/exp_app_store' )}</p></li>
     <li><strong>{'Releases as tags'|i18n( 'extension/exp_app_store' )}</strong>

@@ -65,6 +65,7 @@ Vendors[]
 Vendors[]=se7enxweb
 # The package types the catalogue lists (empty: every type).
 Types[]
+Types[]=exponential-extension
 Types[]=ezpublish-legacy-extension
 Types[]=ezpublish-legacy
 Types[]=library
@@ -126,6 +127,7 @@ Keywords[data]=import;export;csv;extract;sqli;migration;odf;data
 Keywords[developer]=developer;debug;code;api;rest;graphql;query;console;components;translator
 Keywords[operations]=update;git;backup;queue;cron;cache;cluster;deploy;velocity;installer;server
 TypeCategory[]
+TypeCategory[exponential-extension]=extensions
 TypeCategory[ezpublish-legacy-extension]=extensions
 TypeCategory[library]=libraries
 TypeCategory[metapackage]=libraries

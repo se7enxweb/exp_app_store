@@ -63,6 +63,19 @@ class HelpersTest extends PHPUnit\Framework\TestCase
         $this->assertSame( 'operations', expAppStore::category( 'se7enxweb/git_manager', 'Git for the admin', array(), 'ezpublish-legacy-extension' ) );
         $this->assertSame( 'extensions', expAppStore::category( 'acme/thing', 'Nothing special', array(), 'ezpublish-legacy-extension' ) );
         $this->assertSame( 'libraries', expAppStore::category( 'acme/lib', 'Nothing special', array(), 'library' ) );
+        // the settings name only ezpublish-legacy-extension: the new type name maps the same
+        $this->assertSame( 'extensions', expAppStore::category( 'acme/thing', 'Nothing special', array(), 'exponential-extension' ) );
         $this->assertSame( 'security', expAppStore::category( 'acme/x', '', array( 'captcha' ), 'library' ) );
+    }
+
+    public function testBothExtensionTypeNamesAreOneType()
+    {
+        $this->assertTrue( expAppStore::isExtensionType( 'exponential-extension' ) );
+        $this->assertTrue( expAppStore::isExtensionType( 'ezpublish-legacy-extension' ) );
+        $this->assertFalse( expAppStore::isExtensionType( 'ezpublish-legacy' ) );
+        $this->assertFalse( expAppStore::isExtensionType( 'library' ) );
+        $this->assertSame( array( 'exponential-extension', 'ezpublish-legacy-extension' ), expAppStore::typeAliases( 'ezpublish-legacy-extension' ) );
+        $this->assertSame( array( 'exponential-extension', 'ezpublish-legacy-extension' ), expAppStore::typeAliases( 'exponential-extension' ) );
+        $this->assertSame( array( 'library' ), expAppStore::typeAliases( 'library' ) );
     }
 }

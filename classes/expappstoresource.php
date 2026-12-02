@@ -148,6 +148,6 @@ abstract class expAppStoreSource
     protected function typeListed( $type )
     {
         $types = $this->types();
-        return !$types || in_array( (string)$type, $types, true );
+        return !$types || (bool)array_intersect( expAppStore::typeAliases( $type ), $types );
     }
 }

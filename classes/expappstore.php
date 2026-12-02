@@ -19,6 +19,13 @@ class expAppStore
     /** A version or tag as Composer and git print it: v1.2.3, 1.2.3.4, 2.0.0-beta1 */
     const VERSION_PATTERN = '#^v?[0-9][0-9A-Za-z.+_-]{0,63}$#';
 
+    /**
+     * The Composer package types of an Exponential extension: exponential-extension, and the original name
+     * ezpublish-legacy-extension, which the installer (se7enxweb/exponential-legacy-installer 2.2.6 and later)
+     * places in extension/ just the same. The App Store treats them as one type.
+     */
+    const EXTENSION_TYPES = array( 'exponential-extension', 'ezpublish-legacy-extension' );
+
     /** @var string|null the mode for this request, set by the view from (mode) in the address */
     protected static $mode = null;
 
@@ -286,7 +293,32 @@ class expAppStore
             return $best;
         }
         $byType = (array)self::setting( 'Categories', 'TypeCategory', array() );
-        return isset( $byType[$type] ) ? (string)$byType[$type] : 'extensions';
+        foreach ( self::typeAliases( $type ) as $alias )
+        {
+            if ( isset( $byType[$alias] ) )
+            {
+                return (string)$byType[$alias];
+            }
+        }
+        return 'extensions';
+    }
+
+    /**
+     * Whether a Composer package type is an Exponential extension (either name).
+     */
+    public static function isExtensionType( $type )
+    {
+        return in_array( (string)$type, self::EXTENSION_TYPES, true );
+    }
+
+    /**
+     * The types a filter by $type has to match: both extension type names for either of them, else $type itself.
+     *
+     * @return string[]
+     */
+    public static function typeAliases( $type )
+    {
+        return self::isExtensionType( $type ) ? self::EXTENSION_TYPES : array( (string)$type );
     }
 
     /** id => label of [Categories] List[] */

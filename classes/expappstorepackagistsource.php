@@ -107,6 +107,39 @@ class expAppStorePackagistSource extends expAppStoreSource
 
     public function search( $query, $page = 1, $perPage = 24, $refresh = false, $type = '' )
     {
+        // Packagist filters by one type: an extension search asks once per extension type name and merges
+        if ( expAppStore::isExtensionType( $type ) )
+        {
+            $merged = array( 'results' => array(), 'total' => 0, 'page' => max( 1, (int)$page ), 'pages' => 1, 'error' => null );
+            $seen = array();
+            $errors = array();
+            foreach ( expAppStore::EXTENSION_TYPES as $one )
+            {
+                $part = $this->searchType( $query, $page, $perPage, $refresh, $one );
+                foreach ( $part['results'] as $app )
+                {
+                    if ( !isset( $seen[$app['name']] ) )
+                    {
+                        $seen[$app['name']] = true;
+                        $merged['results'][] = $app;
+                    }
+                }
+                $merged['total'] += $part['total'];
+                $merged['pages'] = max( $merged['pages'], $part['pages'] );
+                $errors[] = $part['error'];
+            }
+            // an error only when no request answered (static mode: a snapshot may hold one of the two)
+            $merged['error'] = in_array( null, $errors, true ) ? null : $errors[0];
+            return $merged;
+        }
+        return $this->searchType( $query, $page, $perPage, $refresh, $type );
+    }
+
+    /**
+     * One search.json request, filtered by at most one type.
+     */
+    protected function searchType( $query, $page, $perPage, $refresh, $type )
+    {
         $query = trim( (string)$query );
         $page = max( 1, (int)$page );
         $perPage = min( 100, max( 1, (int)$perPage ) );
@@ -225,9 +258,24 @@ class expAppStorePackagistSource extends expAppStoreSource
             'homepage'         => isset( $v['homepage'] ) ? (string)$v['homepage'] : '',
             'authors'          => isset( $v['authors'] ) && is_array( $v['authors'] ) ? $v['authors'] : array(),
             'support'          => isset( $v['support'] ) && is_array( $v['support'] ) ? $v['support'] : array(),
-            'installer_name'   => isset( $v['extra']['installer-name'] ) ? (string)$v['extra']['installer-name']
-                                  : ( isset( $v['extra']['ezpublish-legacy-extension-name'] ) ? (string)$v['extra']['ezpublish-legacy-extension-name'] : '' ),
+            'installer_name'   => self::installerName( isset( $v['extra'] ) && is_array( $v['extra'] ) ? $v['extra'] : array() ),
         );
+    }
+
+    /**
+     * The extension directory a version's extra names: installer-name, exponential-extension-name or the original
+     * ezpublish-legacy-extension-name, the first one set ('' for none).
+     */
+    public static function installerName( array $extra )
+    {
+        foreach ( array( 'installer-name', 'exponential-extension-name', 'ezpublish-legacy-extension-name' ) as $key )
+        {
+            if ( isset( $extra[$key] ) && is_string( $extra[$key] ) && $extra[$key] !== '' )
+            {
+                return $extra[$key];
+            }
+        }
+        return '';
     }
 
     /**

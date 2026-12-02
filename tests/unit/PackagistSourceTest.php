@@ -44,6 +44,7 @@ class PackagistSourceTest extends PHPUnit\Framework\TestCase
         {
             return json_encode( array( 'packages' => array(
                 'acme/shield' => array( 'type' => 'ezpublish-legacy-extension', 'repository' => 'https://github.com/acme/shield', 'abandoned' => false ),
+                'acme/gallery' => array( 'type' => 'exponential-extension', 'repository' => 'https://github.com/acme/gallery', 'abandoned' => false ),
                 'acme/lib' => array( 'type' => 'library', 'repository' => 'https://github.com/acme/lib', 'abandoned' => false ),
                 'acme/bundle' => array( 'type' => 'symfony-bundle', 'repository' => 'https://github.com/acme/bundle', 'abandoned' => false ),
             ) ) );
@@ -53,8 +54,13 @@ class PackagistSourceTest extends PHPUnit\Framework\TestCase
             return json_encode( array( 'results' => array(
                 array( 'name' => 'acme/shield', 'description' => 'A request shield', 'downloads' => 500, 'favers' => 3 ),
                 array( 'name' => 'acme/lib', 'description' => 'A library', 'downloads' => 9000, 'favers' => 1 ),
+                array( 'name' => 'acme/gallery', 'description' => 'An image gallery', 'downloads' => 700, 'favers' => 2 ),
                 array( 'name' => 'other/acme-thing', 'description' => 'Not the vendor', 'downloads' => 1 ),
             ), 'total' => 3 ) );
+        }
+        if ( strpos( $url, '/search.json?q=shield' ) !== false && strpos( $url, 'type=exponential-extension' ) !== false )
+        {
+            return json_encode( array( 'results' => array( array( 'name' => 'acme/shield-gallery', 'description' => 'A gallery behind a shield', 'downloads' => 40 ) ), 'total' => 1 ) );
         }
         if ( strpos( $url, '/search.json?q=shield' ) !== false )
         {
@@ -97,11 +103,14 @@ class PackagistSourceTest extends PHPUnit\Framework\TestCase
     {
         $apps = $this->source()->catalogue();
         $names = array_map( function ( $a ) { return $a['name']; }, $apps );
-        // the bundle's type is not listed; the other vendor's package is not the vendor's; most downloaded first
-        $this->assertSame( array( 'acme/lib', 'acme/shield' ), $names );
-        $this->assertSame( 'A request shield', $apps[1]['description'] );
-        $this->assertSame( 'security', $apps[1]['category'] );
-        $this->assertSame( 'https://packagist.example/packages/acme/shield', $apps[1]['url'] );
+        // the bundle's type is not listed; the other vendor's package is not the vendor's; most downloaded first;
+        // acme/gallery is listed although Types[] names only ezpublish-legacy-extension: the two extension types are one
+        $this->assertSame( array( 'acme/lib', 'acme/gallery', 'acme/shield' ), $names );
+        $this->assertSame( 'exponential-extension', $apps[1]['type'] );
+        $this->assertSame( 'extensions', $apps[1]['category'] );
+        $this->assertSame( 'A request shield', $apps[2]['description'] );
+        $this->assertSame( 'security', $apps[2]['category'] );
+        $this->assertSame( 'https://packagist.example/packages/acme/shield', $apps[2]['url'] );
         $this->assertSame( '9k', $apps[0]['downloads_text'] );
     }
 
@@ -129,18 +138,42 @@ class PackagistSourceTest extends PHPUnit\Framework\TestCase
 
     public function testSearchAndTheCacheWhenOffline()
     {
-        $result = $this->source()->search( 'shield', 1, 10, false, 'ezpublish-legacy-extension' );
+        $result = $this->source()->search( 'shield', 1, 10, false, 'library' );
         $this->assertSame( 1, $result['total'] );
-        $this->assertStringContainsString( 'type=ezpublish-legacy-extension', end( $this->calls ) );
+        $this->assertStringContainsString( 'type=library', end( $this->calls ) );
 
         $count = count( $this->calls );
-        $this->source()->search( 'shield', 1, 10, false, 'ezpublish-legacy-extension' );
+        $this->source()->search( 'shield', 1, 10, false, 'library' );
         $this->assertCount( $count, $this->calls, 'a fresh cache answers without the network' );
 
         $this->offline = true;
-        $result = $this->source()->search( 'shield', 1, 10, true, 'ezpublish-legacy-extension' );
+        $result = $this->source()->search( 'shield', 1, 10, true, 'library' );
         $this->assertSame( 1, $result['total'], 'the network failed: the older answer is used' );
         $this->assertTrue( expAppStoreHttp::$stale );
+    }
+
+    public function testAnExtensionSearchFindsBothExtensionTypes()
+    {
+        foreach ( array( 'exponential-extension', 'ezpublish-legacy-extension' ) as $type )
+        {
+            $result = $this->source()->search( 'shield', 1, 10, false, $type );
+            $names = array_map( function ( $a ) { return $a['name']; }, $result['results'] );
+            sort( $names );
+            $this->assertSame( array( 'acme/shield', 'acme/shield-gallery' ), $names, $type );
+            $this->assertSame( 2, $result['total'], $type );
+            $this->assertNull( $result['error'], $type );
+        }
+        $asked = implode( ' ', $this->calls );
+        $this->assertStringContainsString( 'type=exponential-extension', $asked );
+        $this->assertStringContainsString( 'type=ezpublish-legacy-extension', $asked );
+    }
+
+    public function testTheExtensionDirectoryKeys()
+    {
+        $this->assertSame( 'a', expAppStorePackagistSource::installerName( array( 'installer-name' => 'a', 'exponential-extension-name' => 'b' ) ) );
+        $this->assertSame( 'b', expAppStorePackagistSource::installerName( array( 'exponential-extension-name' => 'b', 'ezpublish-legacy-extension-name' => 'c' ) ) );
+        $this->assertSame( 'c', expAppStorePackagistSource::installerName( array( 'ezpublish-legacy-extension-name' => 'c' ) ) );
+        $this->assertSame( '', expAppStorePackagistSource::installerName( array() ) );
     }
 
     public function testOnlyHttpsIsFetched()

@@ -202,7 +202,7 @@ class expAppStoreLibrary
                 'name'        => $name,
                 'title'       => expAppStore::title( strpos( $name, ':' ) !== false ? $dir : $name ),
                 'version'     => $version,
-                'type'        => 'ezpublish-legacy-extension',
+                'type'        => isset( $package['type'] ) && expAppStore::isExtensionType( $package['type'] ) ? (string)$package['type'] : 'exponential-extension',
                 'description' => isset( $package['description'] ) ? (string)$package['description'] : '',
                 'direct'      => false,
                 'constraint'  => '',
