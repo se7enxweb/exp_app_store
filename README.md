@@ -19,7 +19,8 @@ and what has an update, and install, update and roll back apps on every node of 
   the folder moved aside, and a rollback puts it all back.
 - **Sources:** a source is a class; Packagist.org and Composer repositories (Satis, Private Packagist, the coming
   packages.exponential.earth registry) are built in. Answers are cached; a systemd timer refreshes them.
-- **Policies:** `appstore/read` (see the store) and `appstore/install` (change the site).
+- **Policies:** `appstore/read` (see the store), `appstore/install` (change the site) and `appstore/buy` (buy apps
+  from a store and claim their license keys; see doc/BUYING.md).
 
 The pages are built from the administration's shared components and tokens (light and dark mode, every admin
 design), with no inline CSS or script.

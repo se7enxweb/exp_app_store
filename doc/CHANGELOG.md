@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Added: buying an app from the admin (policy appstore/buy, appstore.ini [Market] Stores): an app page shows what the
+  stores (exp_app_market) sell of it, with price, warranty, support and guarantees, and a Buy button that opens the
+  store's checkout. Back at appstore/bought the license key is claimed from that store only, kept in the secret store as
+  appstore_license_<vendor>_<name>, and the app installs itself on every node with Composer. Without the policy, a
+  user asks the site's administrators by mail (appstore/request).
+- Added: licensed Composer installs and updates: the registry of the key joins composer.json's repositories, and the
+  key reaches Composer in COMPOSER_AUTH for that run only (never a file, never the run's log). A private app no source
+  lists is read from the registry with the site's key, so its page, installs and updates work.
+
 ## 1.0.2 (2026-12-02)
 
 - Fixed: a page of Downloads holds [AppStore] DownloadsPerPage apps (48), so a store whose own Downloads page shows

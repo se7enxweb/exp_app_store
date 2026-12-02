@@ -240,7 +240,7 @@ class expAppStoreApply
         $this->say( 'Node ' . php_uname( 'n' ) . ', ' . expAppStore::root() );
         $this->say( 'Installed before: ' . ( $before ? $before['version'] : 'nothing' ) );
 
-        $ok = $spec['method'] === 'git' ? $this->viaGit( $spec ) : $this->viaComposer( $spec );
+        $ok = $spec['method'] === 'git' ? $this->viaGit( $spec ) : $this->viaComposerLicensed( $spec );
         if ( $ok && $spec['method'] === 'git' )
         {
             // the clone's own composer.json may name another package (an upstream fork): remember whose it is
@@ -512,6 +512,59 @@ class expAppStoreApply
             }
         }
         return '';
+    }
+
+    /**
+     * viaComposer() for a licensed app (spec license_secret and registry, an app bought from a store): the registry
+     * joins the site's composer.json repositories when it is not there (registry-<host>; it stays after a rollback),
+     * and Composer gets the license key in COMPOSER_AUTH (http-basic token:<key>) for this run only: never in a file,
+     * never in the run's log, and taken out of the environment again however the run ends.
+     */
+    protected function viaComposerLicensed( array $spec )
+    {
+        if ( empty( $spec['license_secret'] ) || !in_array( $spec['action'], array( 'install', 'update' ), true ) )
+        {
+            return $this->viaComposer( $spec );
+        }
+        $auth = expAppStoreMarket::composerAuth( $spec['license_secret'], $spec['registry'] );
+        if ( $auth === null )
+        {
+            $this->say( 'FAIL the license key ' . $spec['license_secret'] . ' is not in the secret store (Setup > Secrets)' );
+            return false;
+        }
+        $root = expAppStore::root();
+        $composer = json_decode( (string)@file_get_contents( $root . '/composer.json' ), true );
+        $url = 'https://' . $spec['registry'];
+        $known = false;
+        foreach ( is_array( $composer ) && isset( $composer['repositories'] ) ? (array)$composer['repositories'] : array() as $repository )
+        {
+            if ( is_array( $repository ) && isset( $repository['url'] ) && rtrim( (string)$repository['url'], '/' ) === $url )
+            {
+                $known = true;
+            }
+        }
+        $previous = getenv( 'COMPOSER_AUTH' );
+        putenv( 'COMPOSER_AUTH=' . $auth );
+        try
+        {
+            if ( !$known )
+            {
+                $name = expAppStoreMarket::repositoryName( $spec['registry'] );
+                $this->say( '$ composer config repositories.' . $name . ' composer ' . $url );
+                $result = eZUpdateManager::getInstance()->run( array( 'config', 'repositories.' . $name, 'composer', $url, '--no-ansi' ) );
+                if ( $result['exit'] !== 0 )
+                {
+                    $this->say( 'FAIL composer config (exit ' . $result['exit'] . ')' );
+                    return false;
+                }
+            }
+            $this->say( 'Licensed install: the key ' . $spec['license_secret'] . ' opens ' . $url . ' for this run.' );
+            return $this->viaComposer( $spec );
+        }
+        finally
+        {
+            putenv( $previous === false ? 'COMPOSER_AUTH' : 'COMPOSER_AUTH=' . $previous );
+        }
     }
 
     /**

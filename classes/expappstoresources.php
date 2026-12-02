@@ -134,6 +134,11 @@ class expAppStoreSources
                 return $app;
             }
         }
+        // a private app no source lists: read from the registry of the license key this site holds for it
+        if ( $sourceID === '' && class_exists( 'expAppStoreMarket' ) )
+        {
+            return expAppStoreMarket::licensedApp( $name, $refresh );
+        }
         return null;
     }
 

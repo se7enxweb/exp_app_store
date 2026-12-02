@@ -39,6 +39,7 @@ TTL[search]=3600
 TTL[vendor]=21600
 TTL[package]=21600
 TTL[releases]=21600
+TTL[market]=3600
 # Seconds a source may take to answer one request.
 Timeout=12
 # What a page request may fetch itself: missing (only an answer that was never fetched, such as a new search or an
@@ -221,5 +222,15 @@ KeepRuns=200
 # The name of a secret (Setup > Secrets) holding an SSH key or token for private git repositories, per host:
 # KeySecret[github.com]=appstore_github_deploy_key
 KeySecret[]
+
+[Market]
+# Buying apps from the admin (policy appstore/buy): the App Markets (exp_app_market) whose apps the app pages offer
+# with a Buy button. The checkout runs on the store; back here, the license key is claimed from that store only and
+# kept in the secret store (Setup > Secrets) as appstore_license_<vendor>_<name>, then the app installs itself with
+# Composer, the key handed to Composer for that run only. Stores[<id>]=<https address of the store site>.
+Enabled=enabled
+Stores[]
+Stores[sevenx]=https://appstore.se7enx.com
+Stores[exponential]=https://appstore.exponential.earth
 
 */ ?>

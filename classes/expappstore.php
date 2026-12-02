@@ -146,6 +146,15 @@ class expAppStore
     }
 
     /**
+     * Whether the current user may buy apps from a store and claim their keys (the policy appstore/buy).
+     */
+    public static function canBuy()
+    {
+        $access = eZUser::currentUser()->hasAccessTo( 'appstore', 'buy' );
+        return $access['accessWord'] !== 'no';
+    }
+
+    /**
      * Writes $data as JSON to $file through a temporary file, so a reader never sees half a file.
      */
     public static function writeJson( $file, $data )

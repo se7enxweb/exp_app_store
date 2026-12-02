@@ -109,6 +109,9 @@ switch ( $page )
                            'runs' => expAppStoreRun::fetchList( 10, $localRow ? $localRow['name'] : $appName ),
                            'title' => expAppStore::title( strpos( $appName, 'extension:' ) === 0 ? substr( $appName, 10 ) : $appName ),
                            'curated' => expAppStoreCurated::forPackage( $appName ) );
+            // a private paid app no source lists without a key: the stores that sell it, the key this site holds
+            $data['market'] = expAppStoreMarket::offers( $appName );
+            $data['license'] = expAppStoreMarket::license( $appName );
             break;
         }
         $app = expAppStoreCatalog::mark( $app );
@@ -131,6 +134,9 @@ switch ( $page )
             // the site's hand-written entry of this package (appstore.ini [Curated]), shown above the sources' data
             'curated'   => expAppStoreCurated::forPackage( $appName ),
             'runner'    => expAppStoreRun::runner(),
+            // the stores (appstore.ini [Market] Stores) that sell it, and the license key this site holds for it
+            'market'    => expAppStoreMarket::offers( $appName ),
+            'license'   => expAppStoreMarket::license( $appName ),
         );
         foreach ( $data['versions'] as $key => $version )
         {
@@ -466,6 +472,7 @@ $tpl->setVariable( 'mode', $mode );
 $tpl->setVariable( 'mode_param', $modeParam );
 $tpl->setVariable( 'other_mode', $mode === 'static' ? 'dynamic' : 'static' );
 $tpl->setVariable( 'can_install', expAppStore::canInstall() );
+$tpl->setVariable( 'can_buy', expAppStore::canBuy() );
 $tpl->setVariable( 'blocked', expAppStoreRun::blockedReason() );
 // where a run started from a list comes back to
 $tpl->setVariable( 'back', '/appstore/view/' . $page . ( $sort ? substr( $sort['base'], strlen( 'appstore/view/' . $page ) ) . $sort['param'] : '' ) );
@@ -483,6 +490,13 @@ $tpl->setVariable( 'flash_error', $flash );
 if ( $flash !== '' )
 {
     $http->removeSessionVariable( 'AppStoreError' );
+}
+// a notice of the purchase flow (appstore/bought, appstore/request), shown once, the same way
+$notice = $http->hasSessionVariable( 'AppStoreNotice', false ) ? (string)$http->sessionVariable( 'AppStoreNotice' ) : '';
+$tpl->setVariable( 'flash_notice', $notice );
+if ( $notice !== '' )
+{
+    $http->removeSessionVariable( 'AppStoreNotice' );
 }
 
 $titles = array( 'discover' => 'Discover', 'search' => 'Search', 'app-detail' => 'App', 'library' => 'Library', 'updates' => 'Updates',

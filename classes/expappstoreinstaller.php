@@ -20,7 +20,7 @@ class expAppStoreInstaller
     public static function complete( array $spec )
     {
         $spec += array( 'action' => 'install', 'package' => '', 'version' => '', 'method' => '', 'repository' => '', 'extension' => '',
-                        'key_secret' => '', 'local_changes' => '', 'adopt' => '', 'adopt_version' => '' );
+                        'key_secret' => '', 'local_changes' => '', 'adopt' => '', 'adopt_version' => '', 'license_secret' => '', 'registry' => '' );
         if ( $spec['action'] === 'remove' )
         {
             return self::completeRemove( $spec );

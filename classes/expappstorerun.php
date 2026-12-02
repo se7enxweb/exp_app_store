@@ -64,7 +64,8 @@ class expAppStoreRun
     public static function validate( array $spec )
     {
         $spec += array( 'action' => '', 'package' => '', 'version' => '', 'method' => '', 'extension' => '', 'repository' => '',
-                        'key_secret' => '', 'local_changes' => '', 'of' => '', 'adopt' => '', 'adopt_version' => '' );
+                        'key_secret' => '', 'local_changes' => '', 'of' => '', 'adopt' => '', 'adopt_version' => '',
+                        'license_secret' => '', 'registry' => '' );
         if ( !in_array( $spec['action'], self::ACTIONS, true ) )
         {
             return 'Unknown action: ' . $spec['action'];
@@ -80,7 +81,7 @@ class expAppStoreRun
             {
                 return 'A rollback is not rolled back; install the version you want instead';
             }
-            foreach ( array( 'package', 'method', 'extension', 'repository', 'key_secret', 'adopt', 'adopt_version' ) as $key )
+            foreach ( array( 'package', 'method', 'extension', 'repository', 'key_secret', 'adopt', 'adopt_version', 'license_secret', 'registry' ) as $key )
             {
                 $spec[$key] = isset( $of->data['spec'][$key] ) ? $of->data['spec'][$key] : '';
             }
@@ -173,6 +174,20 @@ class expAppStoreRun
             if ( $spec['key_secret'] !== '' && !preg_match( '/^[A-Za-z0-9_.:-]{1,128}$/', $spec['key_secret'] ) )
             {
                 return 'Not a secret name: ' . $spec['key_secret'];
+            }
+        }
+        if ( $spec['method'] === 'composer' && in_array( $spec['action'], array( 'install', 'update' ), true ) )
+        {
+            // a licensed app (bought from a store, its key in the secret store): Composer gets the key for this run
+            if ( $spec['license_secret'] === '' && class_exists( 'expAppStoreMarket' ) && ( $license = expAppStoreMarket::license( $spec['package'] ) ) )
+            {
+                $spec['license_secret'] = $license['secret'];
+                $spec['registry'] = $license['registry'];
+            }
+            if ( $spec['license_secret'] !== '' && ( !preg_match( '/^[A-Za-z0-9_.:-]{1,128}$/', $spec['license_secret'] )
+                 || !preg_match( '/^[a-z0-9.-]+(:\d+)?$/', $spec['registry'] ) ) )
+            {
+                return 'A licensed install needs a secret name and the registry host';
             }
         }
         return $spec;

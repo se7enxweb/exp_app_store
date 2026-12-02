@@ -7,6 +7,9 @@
  *   appstore/search          the search form (POST), which redirects to appstore/view/search/(q)/<words>
  *   appstore/action          install, update, remove, rollback (POST, policy appstore/install)
  *   appstore/progress/<run>  the state of a run as JSON, for the run's page while it runs
+ *   appstore/buy/<store>/(vendor)/<v>/(package)/<p>     the store's checkout (POST, policy appstore/buy)
+ *   appstore/bought/<store>/(vendor)/<v>/(package)/<p>  back from the checkout: the key is claimed, stored, the app installed
+ *   appstore/request         a user without appstore/buy asks the site's administrators to buy an app (POST)
  *
  * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
  * @license GNU General Public License v2.0 (or any later version)
@@ -50,3 +53,26 @@ $FunctionList = array();
 $FunctionList['read'] = array();
 // Install, update, remove and roll back apps on every node of the site.
 $FunctionList['install'] = array();
+// Buy an app from a store's App Market (appstore.ini [Market] Stores) and claim its license key on return.
+$FunctionList['buy'] = array();
+
+$ViewList['buy'] = array(
+    'script' => 'buy.php',
+    'functions' => array( 'buy' ),
+    'default_navigation_part' => 'expappstorenavigationpart',
+    'params' => array( 'Store' ),
+    'unordered_params' => array( 'vendor' => 'Vendor', 'package' => 'Package' ),
+);
+$ViewList['bought'] = array(
+    'script' => 'bought.php',
+    'functions' => array( 'buy' ),
+    'default_navigation_part' => 'expappstorenavigationpart',
+    'params' => array( 'Store' ),
+    'unordered_params' => array( 'vendor' => 'Vendor', 'package' => 'Package', 'claim' => 'Claim' ),
+);
+$ViewList['request'] = array(
+    'script' => 'request.php',
+    'functions' => array( 'read' ),
+    'default_navigation_part' => 'expappstorenavigationpart',
+    'params' => array(),
+);
