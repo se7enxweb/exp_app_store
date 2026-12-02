@@ -36,7 +36,7 @@
     <tbody>
     {foreach $data.rows as $as_row}
     <tr>
-        <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_row.name title=$as_row.title tint=$as_row.tint}
+        <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_row.name title=$as_row.title tint=$as_row.tint link=true()}
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_row.name title=$as_row.title}</strong><br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
         <td><code class="a4-appstore-mono">{$as_row.version|wash}</code>{if $as_row.git}{if $as_row.git.tag}{elseif $as_row.git.branch} <span class="a4-tag">{$as_row.git.branch|wash}</span>{/if}{/if}</td>
         <td class="a4-appstore-optional">{if $as_row.time}{$as_row.time|l10n( 'shortdate' )}{else}<span class="a4-muted">–</span>{/if}</td>

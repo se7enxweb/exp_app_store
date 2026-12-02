@@ -77,15 +77,34 @@ switch ( $page )
         break;
 
     case 'app-detail':
-        if ( !expAppStore::isPackageName( $appName ) )
+        // an extension installed as plain files has no package name: (extension)/<dir>
+        $extensionParam = isset( $Params['Extension'] ) ? (string)$Params['Extension'] : '';
+        if ( $appName === '' && preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $extensionParam ) )
+        {
+            $appName = 'extension:' . $extensionParam;
+        }
+        elseif ( !expAppStore::isPackageName( $appName ) )
         {
             return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
         }
-        $app = expAppStoreSources::app( $appName );
+        $app = strpos( $appName, 'extension:' ) === 0 ? null : expAppStoreSources::app( $appName );
         if ( !$app )
         {
-            $error = expAppStoreHttp::$error ? expAppStoreHttp::$error : 'No source has ' . $appName;
-            $data = array( 'name' => $appName, 'app' => null, 'curated' => expAppStoreCurated::forPackage( $appName ) );
+            // no source knows it (local only, or gone from its source): what this site has of it, its runs here,
+            // and the way to remove it; no error, a notice on the page says so
+            $localRow = null;
+            foreach ( expAppStoreCatalog::installed() as $candidate )
+            {
+                if ( $candidate['name'] === $appName || ( $extensionParam !== '' && $candidate['extension'] === $extensionParam ) )
+                {
+                    $localRow = $candidate;
+                    break;
+                }
+            }
+            $data = array( 'name' => $appName, 'app' => null, 'row' => $localRow, 'source_error' => (string)expAppStoreHttp::$error,
+                           'runs' => expAppStoreRun::fetchList( 10, $localRow ? $localRow['name'] : $appName ),
+                           'title' => expAppStore::title( strpos( $appName, 'extension:' ) === 0 ? substr( $appName, 10 ) : $appName ),
+                           'curated' => expAppStoreCurated::forPackage( $appName ) );
             break;
         }
         $app = expAppStoreCatalog::mark( $app );
@@ -333,11 +352,14 @@ switch ( $page )
         foreach ( $data['runs'] as $key => $run )
         {
             $data['runs'][$key]['nodes_text'] = implode( ', ', (array)$run['nodes'] );
+            $data['runs'][$key]['title'] = expAppStore::title( strpos( $run['package'], 'extension:' ) === 0 ? substr( $run['package'], 10 ) : $run['package'] );
+            $data['runs'][$key]['tint'] = expAppStore::tint( $run['package'] );
             $data['runs'][$key]['state'] = $run['rolled_back_by'] !== '' ? 'rolled back' : $run['status'];
         }
         $sortSpec = array(
             'columns' => array(
                 'when'  => array( 'field' => 'created', 'type' => 'date' ),
+                'app'   => array( 'field' => 'title', 'type' => 'text' ),
                 'what'  => array( 'field' => 'label', 'type' => 'text' ),
                 'nodes' => array( 'field' => 'nodes_text', 'type' => 'text' ),
                 'who'   => array( 'field' => 'user', 'type' => 'text' ),

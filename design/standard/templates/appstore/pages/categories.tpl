@@ -37,7 +37,7 @@
     </tr></thead>
     <tbody>
     {foreach $data.apps as $as_app}
-    <tr><td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_app.name title=$as_app.title tint=$as_app.tint}
+    <tr><td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_app.name title=$as_app.title tint=$as_app.tint link=true()}
             <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_app.name title=$as_app.title}</strong><br /><span class="a4-muted">{$as_app.description|shorten( 90 )|wash}</span></span></span></td>
         <td class="a4-appstore-optional">{$as_app.vendor|wash}</td>
         <td class="a4-num">{$as_app.downloads_text|wash}</td>

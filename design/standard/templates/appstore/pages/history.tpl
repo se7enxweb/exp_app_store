@@ -8,10 +8,12 @@
 {if $data.runs|count}
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
-    <thead><tr>{include uri='design:appstore/parts/th.tpl' key='when' label='When'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='what' label='What'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='nodes' label='Nodes'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='who' label='Who'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='state' label='State'|i18n( 'extension/exp_app_store' ) sort=$sort}</tr></thead>
+    <thead><tr>{include uri='design:appstore/parts/th.tpl' key='when' label='When'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='app' label='App'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='what' label='What'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='nodes' label='Nodes'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='who' label='Who'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='state' label='State'|i18n( 'extension/exp_app_store' ) sort=$sort}</tr></thead>
     <tbody>
     {foreach $data.runs as $as_run}
     <tr><td>{$as_run.created|l10n( 'shortdatetime' )}</td>
+        <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' name=$as_run.package title=$as_run.title tint=$as_run.tint link=true()}
+            <span><strong>{include uri='design:appstore/parts/app_link.tpl' name=$as_run.package title=$as_run.title}</strong><br /><span class="a4-muted">{$as_run.package|wash}</span></span></span></td>
         <td><a href={concat( 'appstore/view/history-detail/(run)/', $as_run.id )|ezurl}>{$as_run.label|wash}</a></td>
         <td>{$as_run.nodes|implode( ', ' )|wash}</td><td>{$as_run.user|wash}</td>
         <td>{include uri='design:appstore/parts/run_status.tpl' run=$as_run}</td></tr>

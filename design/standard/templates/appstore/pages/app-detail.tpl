@@ -3,8 +3,42 @@
    runs, methods, default_method, nodes, local_changes, github, categories, curated (the site's hand-written entry or
    null, appstore.ini [Curated]). *}
 {if $data.app|not}
-<div class="a4-empty">{'This app is not in any source of this site.'|i18n( 'extension/exp_app_store' )}</div>
+{* no source of this site knows it: a local extension, or one gone from its source *}
+{def $as_local = $data.row}
+<nav class="a4-crumbs" aria-label="{'Where you are'|i18n( 'extension/exp_app_store' )}"><a href={'appstore/view/library'|ezurl}>{'Library'|i18n( 'extension/exp_app_store' )}</a> <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span> <span aria-current="page">{$data.title|wash}</span></nav>
+<header class="a4-appstore-apphead">
+    {include uri='design:appstore/parts/tile.tpl' name=$data.name title=$data.title tint=1 size='is-large'}
+    <div class="a4-appstore-apphead-main">
+        <h1 class="a4-pagehead-title">{$data.title|wash}</h1>
+        <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$data.name|wash}</code></p>
+    </div>
+</header>
+<div class="a4-notice is-info" role="status"><strong class="a4-notice-title">{'Not in any source'|i18n( 'extension/exp_app_store' )}</strong>
+    <span>{if $as_local}{'No source of this site lists it: it is installed here only (as files, a git working copy or a package of another repository), so the App Store has no releases of it to install or update.'|i18n( 'extension/exp_app_store' )}{else}{'No source of this site lists it, and this site does not have it.'|i18n( 'extension/exp_app_store' )}{/if}{if $data.source_error} ({$data.source_error|wash}){/if}</span></div>
 {if and( is_set( $data.curated ), $data.curated )}{include uri='design:appstore/parts/curated.tpl' entry=$data.curated}{/if}
+{if $as_local}
+<section class="a4-card a4-appstore-action" aria-labelledby="app-local">
+    <div class="a4-card-head"><h2 class="a4-card-title" id="app-local">{'On this site'|i18n( 'extension/exp_app_store' )}</h2></div>
+    <div class="a4-card-body">
+        <dl class="a4-facts is-rows">
+            <div><dt>{'Installed'|i18n( 'extension/exp_app_store' )}</dt><dd><code class="a4-appstore-mono">{if $as_local.version}{$as_local.version|wash}{else}–{/if}</code></dd></div>
+            <div><dt>{'Installed with'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $as_local.method|eq( 'files' )}{'files (no Composer, no git)'|i18n( 'extension/exp_app_store' )}{else}{$as_local.method|wash}{/if}</dd></div>
+            {if $as_local.extension}<div><dt>{'Extension'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_local.extension|wash} {if $as_local.active}<span class="a4-badge is-ok">{'active'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge">{'not active'|i18n( 'extension/exp_app_store' )}</span>{/if}</dd></div>{/if}
+            {if $as_local.description}<div><dt>{'About'|i18n( 'extension/exp_app_store' )}</dt><dd>{$as_local.description|wash}</dd></div>{/if}
+        </dl>
+        {if $can_install}<p class="a4-appstore-remove">{if $as_local.name|contains( '/' )}{def $as_lp = $as_local.name|explode( '/' )}<a class="a4-btn a4-btn-outline-danger" href={concat( 'appstore/view/remove/(vendor)/', $as_lp[0], '/(package)/', $as_lp[1] )|ezurl}>{'Remove from this site…'|i18n( 'extension/exp_app_store' )}</a>{undef $as_lp}{elseif $as_local.extension}<a class="a4-btn a4-btn-outline-danger" href={concat( 'appstore/view/remove/(extension)/', $as_local.extension )|ezurl}>{'Remove from this site…'|i18n( 'extension/exp_app_store' )}</a>{/if}</p>{/if}
+    </div>
+</section>
+{/if}
+{if $data.runs|count}
+<section class="a4-card" aria-labelledby="app-local-history">
+    <div class="a4-card-head"><h2 class="a4-card-title" id="app-local-history">{'History here'|i18n( 'extension/exp_app_store' )}</h2></div>
+    <div class="a4-card-body"><ul class="a4-plain a4-appstore-runlist">
+        {foreach $data.runs as $as_run}<li><a href={concat( 'appstore/view/history-detail/(run)/', $as_run.id )|ezurl}>{$as_run.label|wash}</a> {include uri='design:appstore/parts/run_status.tpl' run=$as_run} <span class="a4-muted">{$as_run.created|l10n( 'shortdatetime' )}</span></li>{/foreach}
+    </ul></div>
+</section>
+{/if}
+{undef $as_local}
 {else}
 {def $as_app = $data.app
      $as_row = $data.row

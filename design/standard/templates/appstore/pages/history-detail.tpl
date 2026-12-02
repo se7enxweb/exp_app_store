@@ -5,7 +5,7 @@
 <header class="a4-pagehead a4-appstore-head">
     <div class="a4-pagehead-main">
         <h1 class="a4-pagehead-title">{$as_run.label|wash}</h1>
-        <p class="a4-pagehead-sub">{$as_run.created|l10n( 'shortdatetime' )} · {$as_run.user|wash} · {'runner'|i18n( 'extension/exp_app_store' )}: {$as_run.runner|wash} {include uri='design:appstore/parts/run_status.tpl' run=$as_run}</p>
+        <p class="a4-pagehead-sub">{include uri='design:appstore/parts/app_link.tpl' name=$as_run.package title=$as_run.package} · {$as_run.created|l10n( 'shortdatetime' )} · {$as_run.user|wash} · {'runner'|i18n( 'extension/exp_app_store' )}: {$as_run.runner|wash} {include uri='design:appstore/parts/run_status.tpl' run=$as_run}</p>
     </div>
     {if and( $data.can_roll_back, $can_install, $data.blocked|not )}
     <div class="a4-pagehead-actions">
