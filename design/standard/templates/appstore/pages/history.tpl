@@ -8,7 +8,7 @@
 {if $data.runs|count}
 <div class="a4-table-wrap">
 <table class="a4-table a4-appstore-table">
-    <thead><tr><th scope="col">{'When'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'What'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'Nodes'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'Who'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'State'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
+    <thead><tr>{include uri='design:appstore/parts/th.tpl' key='when' label='When'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='what' label='What'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='nodes' label='Nodes'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='who' label='Who'|i18n( 'extension/exp_app_store' ) sort=$sort}{include uri='design:appstore/parts/th.tpl' key='state' label='State'|i18n( 'extension/exp_app_store' ) sort=$sort}</tr></thead>
     <tbody>
     {foreach $data.runs as $as_run}
     <tr><td>{$as_run.created|l10n( 'shortdatetime' )}</td>
@@ -19,6 +19,7 @@
     </tbody>
 </table>
 </div>
+{include uri='design:appstore/parts/pager.tpl' base=concat( $sort.base, $sort.param ) offset=$offset per_page=$per_page total=$data.total}
 {else}
 <div class="a4-empty">{'Nothing was installed from the App Store yet.'|i18n( 'extension/exp_app_store' )}</div>
 {/if}

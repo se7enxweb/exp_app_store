@@ -133,13 +133,16 @@ class expAppStoreCatalog
     }
 
     /**
-     * Downloads: the catalogue's apps with their download counts, most downloaded first.
+     * Downloads: the catalogue's apps with their download counts, most downloaded first ($limit 0: all of them).
      */
     public static function downloads( $limit = 50 )
     {
         $apps = array_values( expAppStoreSources::catalogue() );
         usort( $apps, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
-        $apps = array_slice( $apps, 0, $limit );
+        if ( $limit > 0 )
+        {
+            $apps = array_slice( $apps, 0, $limit );
+        }
         $total = 0;
         foreach ( expAppStoreSources::catalogue() as $app )
         {
