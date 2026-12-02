@@ -67,6 +67,12 @@ class expAppStoreRefresh
         expAppStoreSources::reset();
         expAppStoreSources::catalogue();
         expAppStoreUpdates::cached( new expAppStoreLibrary() );
+        // the site's hand-written entries ([Curated], when the siteaccess of this run has them), read once here
+        if ( class_exists( 'expAppStoreCurated' ) && class_exists( 'eZContentObjectTreeNode' ) && expAppStoreCurated::enabled() )
+        {
+            expAppStoreCurated::reset();
+            $tell( sprintf( 'curated entries: %d', count( expAppStoreCurated::all() ) ) );
+        }
         return $report;
     }
 

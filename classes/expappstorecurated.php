@@ -58,6 +58,20 @@ class expAppStoreCurated
         $root = self::root();
         if ( !$root )
             return self::$entries;
+        // The entries are read from the content tree once and kept in <var>/appstore/curated.json until something
+        // below the directory changes (the root's modified_subnode moves on every publish below it), its settings
+        // change, or CacheTTL seconds pass: reading every entry's data map took seconds on each page.
+        $key = sha1( json_encode( array( (int) $root->attribute( 'node_id' ), (int) $root->attribute( 'modified_subnode' ),
+                                         (array) expAppStore::setting( 'Curated', 'ClassIdentifier', 'project' ), self::roles(),
+                                         class_exists( 'eZLocale' ) ? eZLocale::instance()->localeFullCode() : '' ) ) );
+        $file = expAppStore::runDir() . '/curated.json';
+        $ttl = max( 60, (int) expAppStore::setting( 'Curated', 'CacheTTL', 3600 ) );
+        $cached = expAppStore::readJson( $file );
+        if ( $cached && isset( $cached['key'], $cached['time'], $cached['entries'] ) && $cached['key'] === $key
+             && time() - (int) $cached['time'] < $ttl )
+        {
+            return self::$entries = $cached['entries'];
+        }
         $nodes = $root->subTree( array( 'ClassFilterType' => 'include',
                                         'ClassFilterArray' => array( (string) expAppStore::setting( 'Curated', 'ClassIdentifier', 'project' ) ),
                                         'IgnoreVisibility' => true, 'Limitation' => array(), 'SortBy' => array( 'path', true ) ) );
@@ -66,18 +80,33 @@ class expAppStoreCurated
             $entry = self::entry( $node );
             self::$entries[$entry['packaged'] ? $entry['package'] : '#' . $entry['node_id']] = $entry;
         }
+        expAppStore::writeJson( $file, array( 'key' => $key, 'time' => time(), 'entries' => self::$entries ) );
         return self::$entries;
     }
 
-    /** @return array|null the curated entry of a package */
+    /** Forgets the entries read in this process (a persistent worker starts each request afresh) */
+    public static function reset()
+    {
+        self::$entries = null;
+    }
+
     public static function forPackage( $name )
     {
         $all = self::all();
         $name = strtolower( trim( (string) $name ) );
-        return isset( $all[$name] ) ? $all[$name] : null;
+        if ( !isset( $all[$name] ) )
+            return null;
+        $entry = $all[$name];
+        // the hand-written text is an attribute, shown with attribute_view_gui: fetched for the one entry shown
+        $entry['intro'] = null;
+        if ( !empty( $entry['intro_ref'] ) )
+        {
+            $attribute = eZContentObjectAttribute::fetch( (int) $entry['intro_ref'][0], (int) $entry['intro_ref'][1] );
+            $entry['intro'] = $attribute && $attribute->hasContent() ? $attribute : null;
+        }
+        return $entry;
     }
 
-    /** @return array the curated entries grouped by their directory category (the parent folder), in order */
     public static function byCategory()
     {
         $groups = array();
@@ -120,7 +149,9 @@ class expAppStoreCurated
             'category' => $parent ? (string) $parent->attribute( 'name' ) : '',
             'category_id' => $parent ? (int) $parent->attribute( 'node_id' ) : 0,
             'brief' => $text( 'brief' ),
-            'intro' => $intro && $intro->hasContent() ? $intro : null,
+            // the attribute itself is not kept in the cache: its id and version, fetched by forPackage()
+            'intro' => null,
+            'intro_ref' => $intro && $intro->hasContent() ? array( (int) $intro->attribute( 'id' ), (int) $intro->attribute( 'version' ) ) : null,
             'version' => $text( 'version' ),
             'status' => $text( 'status' ),
             'compatible' => $text( 'compatible' ),

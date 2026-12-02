@@ -19,6 +19,10 @@ if ( method_exists( 'expAppStoreHttp', 'resetMemo' ) ) // a worker started befor
 }
 expAppStoreSources::reset();
 expAppStoreCatalog::reset();
+if ( method_exists( 'expAppStoreCurated', 'reset' ) )
+{
+    expAppStoreCurated::reset();
+}
 expAppStore::setMode( null );
 
 $Module = $Params['Module'];
@@ -469,8 +473,15 @@ $tpl->setVariable( 'stale', expAppStoreHttp::$stale );
 $tpl->setVariable( 'categories', expAppStore::categories() );
 $tpl->setVariable( 'pages', expAppStore::pages() );
 $http = eZHTTPTool::instance();
-$tpl->setVariable( 'flash_error', $http->hasSessionVariable( 'AppStoreError' ) ? (string)$http->sessionVariable( 'AppStoreError' ) : '' );
-$http->removeSessionVariable( 'AppStoreError' );
+// the error a run could not start with (appstore/action), shown once. Only looked for in a session that exists: asking
+// (or removing) with the default forceStart opened a session, and its cookie, for every anonymous visitor, so no
+// cache could keep the store's public pages
+$flash = $http->hasSessionVariable( 'AppStoreError', false ) ? (string)$http->sessionVariable( 'AppStoreError' ) : '';
+$tpl->setVariable( 'flash_error', $flash );
+if ( $flash !== '' )
+{
+    $http->removeSessionVariable( 'AppStoreError' );
+}
 
 $titles = array( 'discover' => 'Discover', 'search' => 'Search', 'app-detail' => 'App', 'library' => 'Library', 'updates' => 'Updates',
                  'downloads' => 'Downloads', 'categories' => 'Categories', 'sources' => 'Sources', 'history' => 'History',
