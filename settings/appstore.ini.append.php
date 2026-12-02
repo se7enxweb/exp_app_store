@@ -20,6 +20,8 @@ Pages[]=history-detail
 Pages[]=app-detail
 Pages[]=develop
 Pages[]=information
+# the confirmation page of a removal (not in the navigation)
+Pages[]=remove
 # Apps per page of a search or a category.
 PerPage=24
 
@@ -161,6 +163,19 @@ LocalEngine=fpm
 # happens within the
 # request (long runs may need a higher max_execution_time).
 Runner=auto
+# Never removed from the App Store (package names or extension directories): the store, its tools, the kernel.
+KeepInstalled[]
+KeepInstalled[]=se7enxweb/exp_app_store
+KeepInstalled[]=exp_app_store
+KeepInstalled[]=se7enxweb/ezupdate
+KeepInstalled[]=ezupdate
+KeepInstalled[]=se7enxweb/git_manager
+KeepInstalled[]=git_manager
+KeepInstalled[]=se7enxweb/expqueue
+KeepInstalled[]=expqueue
+KeepInstalled[]=se7enxweb/exponential
+KeepInstalled[]=composer/installers
+KeepInstalled[]=se7enxweb/exponential-legacy-installer
 # Finished runs (history, logs) kept.
 KeepRuns=200
 # The name of a secret (Setup > Secrets) holding an SSH key or token for private git repositories, per host:

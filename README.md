@@ -8,12 +8,15 @@ and what has an update, and install, update and roll back apps on every node of 
 - **Library:** what this site has installed: composer.lock, vendor/composer/installed.json, the extension
   directories (git working copies with their tag) and the active extensions.
 - **Updates:** the installed version of each app against its newest release.
-- **Install, update, roll back:** with Composer (through ezupdate: a snapshot of composer.json and composer.lock
+- **Install, update, remove, roll back:** with Composer (through ezupdate: a snapshot of composer.json and composer.lock
   first, put back on failure or rollback) or with git (through git_manager: a clone at the release tag, an update
   to another tag, the earlier checkout restored on rollback). Local changes are refused or stashed. Every node of
   `settings/cluster.ini` runs the same step, then its deploy (autoloads, caches, PHP-FPM, Velocity); a failure on
   one node rolls back the nodes before it. Runs are jobs of expqueue when it is active, with their progress on the
   page.
+- **Remove:** from an app's page or the Library, after a confirmation page; refused when another active extension or
+  package needs the app; the extension is switched off, the package removed with Composer (nothing else may move) or
+  the folder moved aside, and a rollback puts it all back.
 - **Sources:** a source is a class; Packagist.org and Composer repositories (Satis, Private Packagist, the coming
   packages.exponential.earth registry) are built in. Answers are cached; a systemd timer refreshes them.
 - **Policies:** `appstore/read` (see the store) and `appstore/install` (change the site).

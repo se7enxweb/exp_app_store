@@ -13,6 +13,7 @@
  *   php extension/exp_app_store/bin/php/appstore.php install <vendor/name> [<version>] [--method=composer|git]
  *        [--repository=<address>] [--extension=<dir>] [--key=<secret>] [--local-changes=refuse|stash]
  *   php extension/exp_app_store/bin/php/appstore.php update <vendor/name> [<version>] [same options]
+ *   php extension/exp_app_store/bin/php/appstore.php remove <vendor/name|extension:<dir>>
  *   php extension/exp_app_store/bin/php/appstore.php rollback <run>
  *   php extension/exp_app_store/bin/php/appstore.php runs [--json]
  *   php extension/exp_app_store/bin/php/appstore.php log <run>
@@ -31,7 +32,7 @@ require_once __DIR__ . '/../../classes/classes.php';
 $cli = eZCLI::instance();
 $script = eZScript::instance( array(
     'description'    => "The Exponential App Store: sources, library, updates, installs on every node.\n" .
-                        "Commands: refresh, search, show, library, updates, nodes, install, update, rollback, runs, log, run, snapshot, apply",
+                        "Commands: refresh, search, show, library, updates, nodes, install, update, remove, rollback, runs, log, run, snapshot, apply",
     'use-session'    => false,
     'use-modules'    => true,
     'use-extensions' => true,
@@ -145,6 +146,23 @@ switch ( $command )
                        'repository' => (string)$options['repository'], 'extension' => (string)$options['extension'],
                        'key_secret' => (string)$options['key'], 'local_changes' => (string)$options['local-changes'] );
         $spec = expAppStoreInstaller::complete( $spec );
+        if ( !is_array( $spec ) )
+        {
+            $appstoreFail( $spec );
+        }
+        $run = expAppStoreRun::create( $spec );
+        if ( !$run instanceof expAppStoreRun )
+        {
+            $appstoreFail( $run );
+        }
+        $cli->output( 'Run ' . $run->data['id'] . ': ' . $run->data['label'] . ' on ' . implode( ', ', $run->data['nodes'] ) );
+        $ok = $run->execute();
+        $cli->output( $run->log() );
+        $exit = $ok ? 0 : 1;
+        break;
+
+    case 'remove':
+        $spec = expAppStoreInstaller::complete( array( 'action' => 'remove', 'package' => isset( $arguments[1] ) ? (string)$arguments[1] : '' ) );
         if ( !is_array( $spec ) )
         {
             $appstoreFail( $spec );

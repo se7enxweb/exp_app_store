@@ -13,7 +13,7 @@
  * pages and the progress of a run read them.
  *
  * The specification:
- *   action         install, update or rollback
+ *   action         install, update, remove or rollback
  *   package        vendor/name
  *   version        the exact release (install, update)
  *   method         composer or git
@@ -31,7 +31,7 @@ class expAppStoreRun
 {
     const ID_PATTERN = '/^[0-9]{8}-[0-9]{6}-[a-f0-9]{8}$/';
 
-    const ACTIONS = array( 'install', 'update', 'rollback' );
+    const ACTIONS = array( 'install', 'update', 'remove', 'rollback' );
 
     /** @var array */
     public $data;
@@ -85,6 +85,36 @@ class expAppStoreRun
                 $spec[$key] = isset( $of->data['spec'][$key] ) ? $of->data['spec'][$key] : '';
             }
             $spec['version'] = $of->data['spec']['version'];
+            return $spec;
+        }
+        if ( $spec['action'] === 'remove' )
+        {
+            // a package (vendor/name) or a plain extension (extension:<dir>); the version is only what was installed
+            $plain = preg_match( '/^extension:([A-Za-z0-9_][A-Za-z0-9_.-]{0,63})$/', $spec['package'], $m ) === 1;
+            if ( !$plain && !expAppStore::isPackageName( $spec['package'] ) )
+            {
+                return 'Not a package or extension name: ' . $spec['package'];
+            }
+            if ( !in_array( $spec['method'], array( 'composer', 'git', 'files' ), true ) )
+            {
+                return 'Not a way an app is installed: ' . $spec['method'];
+            }
+            if ( $plain && $spec['extension'] === '' )
+            {
+                $spec['extension'] = $m[1];
+            }
+            if ( $spec['extension'] !== '' && !preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $spec['extension'] ) )
+            {
+                return 'Not an extension directory name: ' . $spec['extension'];
+            }
+            if ( $spec['method'] !== 'composer' && $spec['extension'] === '' )
+            {
+                return 'Removing a ' . $spec['method'] . ' install needs its extension directory';
+            }
+            if ( !preg_match( '/^[A-Za-z0-9_.+-]{0,64}$/', (string)$spec['version'] ) )
+            {
+                $spec['version'] = '';
+            }
             return $spec;
         }
         if ( !expAppStore::isPackageName( $spec['package'] ) )

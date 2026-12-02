@@ -68,6 +68,10 @@ class expAppStoreApply
         }
         $spec = $checked + array( 'id' => $id );
         $spec['id'] = $id;
+        if ( $spec['action'] === 'remove' )
+        {
+            return $this->remove( $spec );
+        }
         $before = $this->installed( $spec['package'], $spec['extension'] );
         $record = array( 'id' => $id, 'action' => $spec['action'], 'package' => $spec['package'], 'method' => $spec['method'],
                          'version' => $spec['version'], 'before' => $before, 'after' => null, 'activated' => '', 'ok' => false, 'time' => time(),
@@ -101,6 +105,252 @@ class expAppStoreApply
         expAppStore::writeJson( self::recordFile( $id ), $record );
         $this->say( ( $ok ? 'PASS ' : 'FAIL ' ) . expAppStoreNodes::label( $spec ) . ' on ' . php_uname( 'n' ) );
         return $ok;
+    }
+
+    /**
+     * Removes an app on this node, by what this node has of it (its own library row): the extension is switched off
+     * first (refused when another active extension or installed package needs it), then
+     *   composer      a snapshot (ezupdate), composer remove <package> --no-update and a guarded update: only the
+     *                 package goes, with the dependencies nothing else needs; refused when any other installed
+     *                 package would move. A copy of its folder is kept in the snapshot;
+     *   git, files    extension/<name> moves into the run's folder (<var>/appstore/removed/<run>/<name>).
+     * Nothing is deleted that a rollback cannot put back. A node that does not have the app passes.
+     */
+    protected function remove( array $spec )
+    {
+        $id = $spec['id'];
+        $before = $this->installed( $spec['package'], $spec['extension'] );
+        $record = array( 'id' => $id, 'action' => 'remove', 'package' => $spec['package'], 'method' => $before ? $before['method'] : $spec['method'],
+                         'version' => $before ? $before['version'] : $spec['version'], 'before' => $before, 'after' => null,
+                         'deactivated' => '', 'moved' => null, 'composer' => false, 'ok' => false, 'time' => time(), 'node' => php_uname( 'n' ) );
+        $this->say( 'Node ' . php_uname( 'n' ) . ', ' . expAppStore::root() );
+        if ( !$before )
+        {
+            $this->say( 'Not installed on this node: nothing to remove here.' );
+            $record['ok'] = true;
+            expAppStore::writeJson( self::recordFile( $id ), $record );
+            $this->say( 'PASS ' . expAppStoreNodes::label( $spec ) . ' on ' . php_uname( 'n' ) );
+            return true;
+        }
+        $this->say( 'Installed before: ' . ( $before['version'] !== '' ? $before['version'] : 'no version' ) . ' (' . $before['method']
+            . ( $before['extension'] !== '' ? ', extension/' . $before['extension'] . ( $before['active'] ? ', active' : ', not active' ) : '' ) . ')' );
+        $refusal = expAppStoreInstaller::removeRefusal( $before, $this->activeExtensions() );
+        if ( $refusal !== '' )
+        {
+            $this->say( 'FAIL ' . $refusal . '. Nothing was changed.' );
+            expAppStore::writeJson( self::recordFile( $id ), $record );
+            return false;
+        }
+        $extension = $before['extension'];
+        if ( $extension !== '' && in_array( $extension, $this->activeExtensions(), true ) )
+        {
+            if ( !$this->switchExtension( $extension, false ) )
+            {
+                $this->say( 'FAIL could not switch extension ' . $extension . ' off; nothing else was changed.' );
+                expAppStore::writeJson( self::recordFile( $id ), $record );
+                return false;
+            }
+            $record['deactivated'] = $extension;
+        }
+        $ok = $before['method'] === 'composer' ? $this->removeViaComposer( $spec, $before, $record ) : $this->removeFolder( $spec, $before, $record );
+        if ( !$ok && $record['deactivated'] !== '' )
+        {
+            $this->switchExtension( $record['deactivated'], true );
+            $record['deactivated'] = '';
+        }
+        if ( $ok )
+        {
+            $ok = $this->autoloads();
+            $after = $this->installed( $spec['package'], $extension );
+            $record['after'] = $after;
+            $this->say( 'Installed now: ' . ( $after ? $after['version'] . ' (still there)' : 'nothing' ) );
+        }
+        $record['ok'] = $ok;
+        expAppStore::writeJson( self::recordFile( $id ), $record );
+        $this->say( ( $ok ? 'PASS ' : 'FAIL ' ) . expAppStoreNodes::label( $spec ) . ' on ' . php_uname( 'n' ) );
+        return $ok;
+    }
+
+    /**
+     * composer remove of one package the site's composer.json requires: a snapshot first, composer remove --no-update,
+     * a dry run; any installed package that would be installed, updated or downgraded stops the run, the packages
+     * only the removed one needed go with it (listed first). Never composer install or a full update.
+     */
+    protected function removeViaComposer( array $spec, array $before, array &$record )
+    {
+        if ( !class_exists( 'eZUpdateSnapshot' ) || !method_exists( 'eZUpdateSnapshot', 'guardedUpdate' ) )
+        {
+            $this->say( 'FAIL removing with Composer needs ezupdate 1.1.30 or later (eZUpdateSnapshot::guardedUpdate)' );
+            return false;
+        }
+        $package = $before['name'];
+        $root = expAppStore::root();
+        $composer = expAppStore::readJson( $root . '/composer.json' );
+        $required = isset( $composer['require'] ) ? array_change_key_case( (array)$composer['require'], CASE_LOWER ) : array();
+        $requiredDev = isset( $composer['require-dev'] ) ? array_change_key_case( (array)$composer['require-dev'], CASE_LOWER ) : array();
+        if ( !isset( $required[$package] ) && !isset( $requiredDev[$package] ) )
+        {
+            $this->say( 'FAIL ' . $package . ' is not required by the site\'s composer.json itself (another package brings it); nothing was changed' );
+            return false;
+        }
+        $locked = eZUpdateSnapshot::lockVersions( $root . '/composer.lock' );
+        $taken = eZUpdateSnapshot::take( $spec['id'], 'App Store: ' . expAppStoreNodes::label( $spec ), $root );
+        if ( !is_array( $taken ) )
+        {
+            $this->say( 'FAIL ' . $taken );
+            return false;
+        }
+        $record['composer'] = true;
+        $snap = eZUpdateSnapshot::directory() . '/' . $spec['id'];
+        $this->say( 'Snapshot ' . $spec['id'] . ': composer.json and composer.lock as they were before this run.' );
+        $path = $this->installPath( $package );
+        if ( $path !== '' && is_dir( $path ) )
+        {
+            // what Composer deletes is kept: local edits made in place are never lost
+            $copy = $this->exec( array( 'cp', '-a', $path, $snap . '/kept-' . basename( $path ) ), $root );
+            if ( $copy['exit'] !== 0 )
+            {
+                $this->say( 'FAIL could not keep a copy of ' . $path . ': ' . trim( $copy['output'] ) );
+                return false;
+            }
+            $this->say( 'Kept a copy of ' . substr( $path, strlen( $root ) + 1 ) . ' in ' . $snap . '/kept-' . basename( $path ) . '.' );
+        }
+        $write = function ( $chunk ) { $this->say( rtrim( $chunk, "\n" ) ); };
+        $manager = eZUpdateManager::getInstance();
+        $this->say( '$ composer remove ' . $package . ' --no-update' . ( isset( $requiredDev[$package] ) && !isset( $required[$package] ) ? ' --dev' : '' ) );
+        $arguments = array( 'remove', $package, '--no-update', '--no-ansi' );
+        if ( isset( $requiredDev[$package] ) && !isset( $required[$package] ) )
+        {
+            $arguments[] = '--dev';
+        }
+        $removed = $manager->run( $arguments, null, $write );
+        if ( $removed['exit'] !== 0 )
+        {
+            $this->putBack( $spec['id'] );
+            $this->say( 'FAIL composer remove --no-update (exit ' . $removed['exit'] . ')' );
+            return false;
+        }
+        $this->say( '$ composer update ' . $package . ' --with-dependencies --dry-run' );
+        $dry = $manager->run( array( 'update', $package, '--with-dependencies', '--dry-run', '--no-ansi', '--no-progress' ) );
+        $operations = eZUpdateSnapshot::parseOperations( $dry['output'] );
+        $foreign = array();
+        $orphans = array();
+        foreach ( $operations as $name => $kind )
+        {
+            if ( $name === $package )
+            {
+                continue;
+            }
+            if ( $kind === 'remove' && isset( $locked[$name] ) )
+            {
+                $orphans[] = $name;
+            }
+            else
+            {
+                $foreign[] = $name . ' (' . $kind . ')';
+            }
+        }
+        if ( $dry['exit'] !== 0 || $foreign || !isset( $operations[$package] ) )
+        {
+            $this->say( trim( $dry['output'] ) );
+            $this->putBack( $spec['id'] );
+            $this->say( 'FAIL ' . ( $foreign ? 'removing ' . $package . ' would also change other packages: ' . implode( ', ', $foreign )
+                    : ( $dry['exit'] !== 0 ? 'composer cannot remove ' . $package . ' (exit ' . $dry['exit'] . ')'
+                    : 'Composer would not remove ' . $package . ' (another package still requires it)' ) )
+                . '. Nothing was changed.' );
+            return false;
+        }
+        if ( $orphans )
+        {
+            $this->say( 'Also removes, needed by nothing else: ' . implode( ', ', $orphans ) );
+        }
+        $list = array_merge( array( $package ), $orphans );
+        $result = eZUpdateSnapshot::guardedUpdate( $list, array_diff_key( $locked, array_flip( $list ) ), $write );
+        if ( $result['foreign'] || $result['exit'] !== 0 )
+        {
+            $this->putBack( $spec['id'] );
+            $this->say( 'FAIL composer update ' . $package . ( $result['foreign'] ? ': it would also change ' . implode( ', ', $result['foreign'] ) : ' (exit ' . $result['exit'] . ')' ) );
+            return false;
+        }
+        return true;
+    }
+
+    /** A git working copy or a plain folder: extension/<name> moves into <var>/appstore/removed/<run>/<name> */
+    protected function removeFolder( array $spec, array $before, array &$record )
+    {
+        $dir = $before['extension'];
+        if ( $dir === '' || !preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $dir ) )
+        {
+            $this->say( 'FAIL ' . $before['name'] . ' has no extension folder to remove' );
+            return false;
+        }
+        $src = expAppStore::root() . '/extension/' . $dir;
+        if ( is_link( $src ) )
+        {
+            $this->say( 'FAIL extension/' . $dir . ' is a symbolic link; remove it by hand' );
+            return false;
+        }
+        $kept = expAppStore::runDir() . '/removed/' . $spec['id'];
+        if ( !is_dir( $kept ) && !@mkdir( $kept, 0775, true ) )
+        {
+            $this->say( 'FAIL could not create ' . $kept );
+            return false;
+        }
+        if ( !@rename( $src, $kept . '/' . $dir ) )
+        {
+            $this->say( 'FAIL could not move extension/' . $dir . ' to ' . $kept . '/' . $dir );
+            return false;
+        }
+        $record['moved'] = array( 'from' => 'extension/' . $dir, 'to' => $kept . '/' . $dir );
+        $this->say( 'Moved extension/' . $dir . ' (' . $before['method'] . ') to ' . $kept . '/' . $dir . ' (a rollback puts it back).' );
+        return true;
+    }
+
+    /** Puts back what remove() did on this node, from its record */
+    protected function rollbackRemove( array $record, $of )
+    {
+        $ok = true;
+        if ( !empty( $record['composer'] ) )
+        {
+            if ( !class_exists( 'eZUpdateSnapshot' ) || !eZUpdateSnapshot::fetch( $of ) )
+            {
+                $this->say( 'FAIL no ezupdate snapshot ' . $of . ' on this node' );
+                return false;
+            }
+            $ok = $this->putBack( $of );
+        }
+        elseif ( !empty( $record['moved'] ) )
+        {
+            $dst = expAppStore::root() . '/' . $record['moved']['from'];
+            if ( file_exists( $dst ) )
+            {
+                $this->say( 'FAIL ' . $record['moved']['from'] . ' exists again; the removed folder stays in ' . $record['moved']['to'] );
+                return false;
+            }
+            $ok = @rename( $record['moved']['to'], $dst );
+            $this->say( $ok ? 'Put ' . $record['moved']['from'] . ' back.' : 'FAIL could not move ' . $record['moved']['to'] . ' back to ' . $record['moved']['from'] );
+        }
+        if ( $ok && !empty( $record['deactivated'] ) )
+        {
+            $ok = $this->switchExtension( $record['deactivated'], true );
+        }
+        return $ok;
+    }
+
+    /** The absolute install path of an installed Composer package ('' when unknown) */
+    protected function installPath( $package )
+    {
+        $installed = expAppStore::readJson( expAppStore::root() . '/vendor/composer/installed.json' );
+        $list = isset( $installed['packages'] ) ? $installed['packages'] : ( is_array( $installed ) ? $installed : array() );
+        foreach ( $list as $item )
+        {
+            if ( isset( $item['name'], $item['install-path'] ) && strtolower( $item['name'] ) === $package )
+            {
+                $path = realpath( expAppStore::root() . '/vendor/composer/' . $item['install-path'] );
+                return $path === false ? '' : $path;
+            }
+        }
+        return '';
     }
 
     /**
@@ -209,6 +459,12 @@ class expAppStoreApply
         $root = expAppStore::root();
         $src = $root . '/extension/' . $dir;
         $snap = eZUpdateSnapshot::directory() . '/' . $spec['id'];
+        if ( !file_exists( $src ) && !is_link( $src ) )
+        {
+            // the app is a plain folder on another node, not on this one: a fresh install here
+            $this->say( 'extension/' . $dir . ' is not on this node: Composer installs ' . $spec['package'] . ' here fresh, nothing to adopt.' );
+            return array( 'dir' => $dir, 'patch' => '', 'size' => 0 );
+        }
         if ( !is_dir( $src ) || is_link( $src ) )
         {
             $this->say( 'FAIL extension/' . $dir . ' is not a folder to adopt' );
@@ -218,6 +474,19 @@ class expAppStoreApply
         {
             $this->say( 'FAIL extension/' . $dir . ' is a git working copy; update it with the git method' );
             return false;
+        }
+        if ( self::countFiles( $src ) === 0 )
+        {
+            // an empty folder (a copy that never arrived, or was emptied) holds no edits: it is set aside, so a
+            // rollback puts it back as it was, and Composer installs fresh; never read as "every file deleted"
+            expAppStore::writeJson( $snap . '/adopt.json', array( 'dir' => $dir, 'version' => $spec['adopt_version'], 'time' => time(), 'empty' => true ) );
+            if ( !@rename( $src, $snap . '/b' ) )
+            {
+                $this->say( 'FAIL could not move the empty folder extension/' . $dir . ' into the snapshot' );
+                return false;
+            }
+            $this->say( 'extension/' . $dir . ' is an empty folder on this node: set aside (' . $snap . '/b), Composer installs ' . $spec['package'] . ' here fresh.' );
+            return array( 'dir' => $dir, 'patch' => '', 'size' => 0 );
         }
         $this->say( 'Adopting extension/' . $dir . ' (installed as files, version ' . ( $spec['adopt_version'] !== '' ? $spec['adopt_version'] : 'unknown' ) . ') into Composer.' );
         // the dist of the version installed now, to tell the site's own edits from the release
@@ -259,36 +528,111 @@ class expAppStoreApply
             $this->say( 'FAIL diff could not compare the folder with the release: ' . $diff['output'] );
             return false;
         }
-        file_put_contents( $snap . '/adopt.patch', $diff['output'] );
-        $size = strlen( $diff['output'] );
+        file_put_contents( $snap . '/adopt-full.patch', $diff['output'] );
+        $split = self::splitPatch( $diff['output'], $snap . '/b' );
+        if ( $split['missing'] )
+        {
+            // a file of the release that the folder lacks is never "deleted" on top of the new release
+            $this->say( count( $split['missing'] ) . ' file(s) of release ' . $spec['adopt_version'] . ' are missing in extension/' . $dir
+                . '; they are not removed from the new release: ' . implode( ', ', array_slice( $split['missing'], 0, 30 ) )
+                . ( count( $split['missing'] ) > 30 ? ' ...' : '' ) );
+        }
+        file_put_contents( $snap . '/adopt.patch', $split['patch'] );
+        $size = strlen( $split['patch'] ) + count( $split['binary'] );
         if ( $size === 0 )
         {
-            $this->say( 'Local edits: none; extension/' . $dir . ' is release ' . $spec['adopt_version'] . ' as published.' );
-            return array( 'dir' => $dir, 'patch' => $snap . '/adopt.patch', 'size' => 0 );
+            $this->say( 'Local edits: none; extension/' . $dir . ' has no changes of its own against release ' . $spec['adopt_version'] . '.' );
+            return array( 'dir' => $dir, 'patch' => $snap . '/adopt.patch', 'size' => 0, 'binary' => array() );
         }
-        preg_match_all( '/^\+\+\+ b\/(\S+)/m', $diff['output'], $files );
-        $this->say( 'Local edits against release ' . $spec['adopt_version'] . ': ' . count( $files[1] ) . ' file(s), patch ' . $snap . '/adopt.patch:' );
-        $this->say( implode( "\n", array_slice( explode( "\n", rtrim( $diff['output'] ) ), 0, 120 ) ) );
+        preg_match_all( '/^\+\+\+ b\/(\S+)/m', $split['patch'], $files );
+        $this->say( 'Local edits against release ' . $spec['adopt_version'] . ': ' . ( count( $files[1] ) + count( $split['binary'] ) ) . ' file(s), patch ' . $snap . '/adopt.patch:' );
+        $this->say( implode( "\n", array_slice( explode( "\n", rtrim( $split['patch'] ) ), 0, 120 ) ) );
+        if ( $split['binary'] )
+        {
+            $this->say( 'Binary files changed or added here (copied over the new release): ' . implode( ', ', $split['binary'] ) );
+        }
         if ( $spec['local_changes'] !== 'stash' )
         {
             $this->adoptRestore( $spec['id'] );
             $this->say( 'FAIL extension/' . $dir . ' has local edits; with local changes stashed they are applied on top of the new version' );
             return false;
         }
-        return array( 'dir' => $dir, 'patch' => $snap . '/adopt.patch', 'size' => $size );
+        return array( 'dir' => $dir, 'patch' => $snap . '/adopt.patch', 'size' => $size, 'binary' => $split['binary'] );
+    }
+
+    /** Regular files under $dir, counted (0: an empty folder, or one of empty folders only) */
+    public static function countFiles( $dir )
+    {
+        $count = 0;
+        $iterator = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) );
+        foreach ( $iterator as $file )
+        {
+            if ( !$file->isDir() )
+            {
+                $count++;
+            }
+        }
+        return $count;
+    }
+
+    /**
+     * Splits the output of diff -ruN a b into what is applied on top of the new release and what is not:
+     *   patch    the files changed or added in b (the site's edits), as patch -p1 takes them
+     *   missing  the files of the release that b lacks: never turned into deletions on the new release
+     *   binary   the binary files changed or added in b (patch cannot carry them; they are copied over)
+     */
+    public static function splitPatch( $output, $bDir )
+    {
+        $result = array( 'patch' => '', 'missing' => array(), 'binary' => array() );
+        $chunks = preg_split( '/^(?=diff -ruN )/m', (string)$output, -1, PREG_SPLIT_NO_EMPTY );
+        foreach ( $chunks as $chunk )
+        {
+            if ( !preg_match( '#^diff -ruN (?:\S+ )*?a/(\S+) b/(\S+)\s*$#m', $chunk, $m ) )
+            {
+                continue;
+            }
+            $file = $m[2];
+            if ( !file_exists( $bDir . '/' . $file ) )
+            {
+                $result['missing'][] = $file;
+            }
+            elseif ( preg_match( '/^Binary files /m', $chunk ) )
+            {
+                $result['binary'][] = $file;
+            }
+            else
+            {
+                $result['patch'] .= $chunk;
+            }
+        }
+        return $result;
     }
 
     /** The site's local edits on top of the version Composer installed (patch -p1, never forcing) */
     protected function adoptApplyPatch( array $spec, array $adopt )
     {
         $target = expAppStore::root() . '/extension/' . $adopt['dir'];
-        $this->say( '$ patch -p1 --forward --batch -d extension/' . $adopt['dir'] . ' -i ' . $adopt['patch'] );
-        $result = $this->exec( array( 'patch', '-p1', '--forward', '--batch', '--no-backup-if-mismatch', '-d', $target, '-i', $adopt['patch'] ), $target );
-        $this->say( trim( $result['output'] ) );
-        if ( $result['exit'] !== 0 )
+        if ( $adopt['patch'] !== '' && @filesize( $adopt['patch'] ) > 0 )
         {
-            $this->say( 'FAIL the local edits do not apply to ' . $spec['package'] . ' ' . $spec['version'] . '; the run is rolled back, the edits stay in ' . $adopt['patch'] );
-            return false;
+            $this->say( '$ patch -p1 --forward --batch -d extension/' . $adopt['dir'] . ' -i ' . $adopt['patch'] );
+            $result = $this->exec( array( 'patch', '-p1', '--forward', '--batch', '--no-backup-if-mismatch', '-d', $target, '-i', $adopt['patch'] ), $target );
+            $this->say( trim( $result['output'] ) );
+            if ( $result['exit'] !== 0 )
+            {
+                $this->say( 'FAIL the local edits do not apply to ' . $spec['package'] . ' ' . $spec['version'] . '; the run is rolled back, the edits stay in ' . $adopt['patch'] );
+                return false;
+            }
+        }
+        $b = dirname( $adopt['patch'] ) . '/b';
+        foreach ( !empty( $adopt['binary'] ) ? $adopt['binary'] : array() as $file )
+        {
+            @mkdir( dirname( $target . '/' . $file ), 0775, true );
+            if ( !@copy( $b . '/' . $file, $target . '/' . $file ) )
+            {
+                $this->say( 'FAIL could not copy the local binary file ' . $file . ' over the new release' );
+                return false;
+            }
+            $this->say( 'Copied the local binary file ' . $file . '.' );
         }
         $this->say( 'Applied the local edits on top of ' . $spec['package'] . ' ' . $spec['version'] . '.' );
         return true;
@@ -486,7 +830,11 @@ class expAppStoreApply
         }
         $this->say( 'Rolling back run ' . $of . ' (' . $record['action'] . ' ' . $record['package'] . ' ' . $record['version'] . ', ' . $record['method'] . ') on ' . php_uname( 'n' ) );
         $ok = false;
-        if ( $record['method'] === 'git' )
+        if ( $record['action'] === 'remove' )
+        {
+            $ok = $this->rollbackRemove( $record, $of );
+        }
+        elseif ( $record['method'] === 'git' )
         {
             if ( !class_exists( 'GitManagerWorkingCopy' ) )
             {
@@ -523,7 +871,7 @@ class expAppStoreApply
             // never composer install, which would touch every other package of a live site
             $ok = $this->putBack( $of );
         }
-        if ( $ok && $record['activated'] !== '' && empty( $record['before'] ) )
+        if ( $ok && !empty( $record['activated'] ) && empty( $record['before'] ) )
         {
             $this->switchExtension( $record['activated'], false );
         }

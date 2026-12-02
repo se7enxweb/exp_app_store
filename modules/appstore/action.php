@@ -1,10 +1,10 @@
 <?php
 /**
- * Install, update or roll back an app (POST, policy appstore/install): the form of an app's page, of Updates or of
+ * Install, update, remove or roll back an app (POST, policy appstore/install): the form of an app's page, of Updates or of
  * a run's page. The run is written, started (a job of expqueue, or within this request), and the browser goes to
  * the run's page, which follows its progress.
  *
- * Posted: AppStoreAction (install, update, rollback), Package, Version, Method, LocalChanges, Run (rollback).
+ * Posted: AppStoreAction (install, update, remove, rollback), Package, Version, Method, LocalChanges, Run (rollback), RemoveConfirmed (remove: 1, from the confirmation page).
  *
  * @copyright Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
  * @license GNU General Public License v2.0 (or any later version)
@@ -32,6 +32,16 @@ if ( !in_array( $action, expAppStoreRun::ACTIONS, true ) || $_SERVER['REQUEST_ME
 if ( $action === 'rollback' )
 {
     $spec = array( 'action' => 'rollback', 'of' => $post( 'Run' ) );
+}
+elseif ( $action === 'remove' )
+{
+    // only from the confirmation page (appstore/view/remove), which posts RemoveConfirmed
+    if ( $post( 'RemoveConfirmed' ) !== '1' )
+    {
+        return $Module->redirectTo( '/appstore/view/library' );
+    }
+    $spec = expAppStoreInstaller::complete( array( 'action' => 'remove',
+        'package' => strpos( $post( 'Package' ), 'extension:' ) === 0 ? $post( 'Package' ) : strtolower( $post( 'Package' ) ) ) );
 }
 else
 {

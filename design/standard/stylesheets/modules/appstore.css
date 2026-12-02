@@ -250,6 +250,8 @@
 .a4-appstore-searchbar .a4-input { flex: 1 1 240px; }
 .a4-appstore-pager { justify-content: center; }
 .a4-appstore-steps > li > p { margin: var(--a4-space-1) 0 var(--a4-space-3); }
+.a4-appstore-removesteps { display: flex; flex-direction: column; gap: var(--a4-space-2); margin: var(--a4-space-3) 0; padding-left: var(--a4-space-5); }
+.a4-appstore-remove { margin: var(--a4-space-3) 0 0; }
 
 /* A run: its progress and its log */
 .a4-appstore-progress { display: flex; flex-direction: column; gap: var(--a4-space-2); }

@@ -100,6 +100,41 @@ switch ( $page )
         );
         break;
 
+    case 'remove':
+        // the confirmation of a removal: what goes, how, on which nodes, and why it cannot when it cannot
+        $extensionParam = isset( $Params['Extension'] ) ? (string)$Params['Extension'] : '';
+        $removeName = $appName !== '' ? $appName : ( preg_match( '/^[A-Za-z0-9_][A-Za-z0-9_.-]{0,63}$/', $extensionParam ) ? 'extension:' . $extensionParam : '' );
+        if ( $removeName === '' )
+        {
+            return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
+        }
+        $installed = expAppStoreCatalog::installed();
+        $row = isset( $installed[$removeName] ) ? $installed[$removeName] : null;
+        if ( !$row && $extensionParam !== '' )
+        {
+            foreach ( $installed as $candidate )
+            {
+                if ( $candidate['extension'] === $extensionParam )
+                {
+                    $row = $candidate;
+                    break;
+                }
+            }
+        }
+        $refusal = $row ? expAppStoreInstaller::removeRefusal( $row, eZExtension::activeExtensions() ) : $removeName . ' is not installed';
+        $data = array(
+            'name'    => $row ? $row['name'] : $removeName,
+            'row'     => $row,
+            'refusal' => $refusal,
+            'nodes'   => array_keys( expAppStoreNodes::load()['hosts'] ),
+            'runs'    => expAppStoreRun::fetchList( 5, $row ? $row['name'] : $removeName ),
+            'blocked' => expAppStoreRun::blockedReason(),
+            'self_url' => '/appstore/view/remove/' . ( $appName !== '' ? '(vendor)/' . $vendor . '/(package)/' . $package : '(extension)/' . $extensionParam ),
+            'app_url' => $row && expAppStore::isPackageName( $row['name'] )
+                ? 'appstore/view/app-detail/(vendor)/' . strtok( $row['name'], '/' ) . '/(package)/' . substr( $row['name'], strpos( $row['name'], '/' ) + 1 ) : '',
+        );
+        break;
+
     case 'library':
         $library = new expAppStoreLibrary();
         $rows = $library->cachedRows();
@@ -123,7 +158,7 @@ switch ( $page )
             }
         } ) );
         $data = array( 'rows' => $shown, 'summary' => expAppStoreLibrary::summary( $rows ), 'filter' => $filter, 'filters' => $filters );
-        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . eZLocale::instance()->localeFullCode() );
+        $data['cache_key'] = sha1( $library->stateKey() . '|' . $filter . '|' . (int)expAppStore::canInstall() . '|' . eZLocale::instance()->localeFullCode() );
         break;
 
     case 'updates':
@@ -251,7 +286,7 @@ $http->removeSessionVariable( 'AppStoreError' );
 
 $titles = array( 'discover' => 'Discover', 'search' => 'Search', 'app-detail' => 'App', 'library' => 'Library', 'updates' => 'Updates',
                  'downloads' => 'Downloads', 'categories' => 'Categories', 'sources' => 'Sources', 'history' => 'History',
-                 'history-detail' => 'Run', 'develop' => 'Develop', 'information' => 'Information' );
+                 'history-detail' => 'Run', 'develop' => 'Develop', 'information' => 'Information', 'remove' => 'Remove' );
 $Result = array();
 $Result['content'] = $tpl->fetch( 'design:appstore/page.tpl' );
 $Result['path'] = array(

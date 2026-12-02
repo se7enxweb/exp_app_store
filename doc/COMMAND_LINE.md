@@ -12,6 +12,7 @@ Run from the installation root, as the site's user (add `--allow-root-user` as r
 | `nodes` | the nodes an install runs on |
 | `install <vendor/name> [<version>] [--method=composer\|git] [--repository=] [--extension=] [--key=<secret>] [--local-changes=refuse\|stash]` | installs on every node (the newest release when no version is given) |
 | `update <vendor/name> [<version>] [same options]` | updates on every node |
+| `remove <vendor/name\|extension:<dir>>` | removes an app on every node (refused when something needs it) |
 | `rollback <run>` | rolls a run back on every node |
 | `runs [--json]`, `log <run>` | the history |
 | `run <run>` | runs a queued run by hand |

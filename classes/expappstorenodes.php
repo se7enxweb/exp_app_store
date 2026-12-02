@@ -202,6 +202,8 @@ class expAppStoreNodes
         {
             case 'rollback':
                 return 'roll back run ' . $spec['of'];
+            case 'remove':
+                return 'remove ' . $spec['package'] . ( $spec['version'] !== '' ? ' ' . $spec['version'] : '' ) . ' (' . $spec['method'] . ')';
             case 'update':
                 return 'update ' . $spec['package'] . ' to ' . $spec['version'] . ' (' . $spec['method'] . ')';
             default:

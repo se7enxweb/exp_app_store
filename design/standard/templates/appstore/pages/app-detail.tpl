@@ -128,6 +128,9 @@
             {else}
             <p class="a4-muted">{'This app has no stable release to install.'|i18n( 'extension/exp_app_store' )}</p>
             {/if}
+            {if and( $as_row, $can_install )}
+            <p class="a4-appstore-remove"><a class="a4-btn a4-btn-outline-danger" href={concat( 'appstore/view/remove/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )|ezurl}>{'Remove from this site…'|i18n( 'extension/exp_app_store' )}</a></p>
+            {/if}
         </div>
     </section>
 

@@ -39,7 +39,7 @@ class RunSpecTest extends PHPUnit\Framework\TestCase
 
     public function testRefused()
     {
-        $this->assertIsString( expAppStoreRun::validate( array( 'action' => 'remove', 'package' => 'acme/shield', 'version' => '1.0.0' ) ) );
+        $this->assertIsString( expAppStoreRun::validate( array( 'action' => 'uninstall', 'package' => 'acme/shield', 'version' => '1.0.0' ) ) );
         $this->assertIsString( expAppStoreRun::validate( array( 'action' => 'install', 'package' => 'acme/shield; id', 'version' => '1.0.0' ) ) );
         $this->assertIsString( expAppStoreRun::validate( array( 'action' => 'install', 'package' => 'acme/shield', 'version' => '--prefer-source' ) ) );
         $this->assertIsString( expAppStoreRun::validate( array( 'action' => 'install', 'package' => 'acme/shield', 'version' => '1.0.0', 'method' => 'xne' ) ) );
