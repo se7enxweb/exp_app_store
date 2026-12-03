@@ -3,7 +3,13 @@
 <header class="a4-pagehead a4-appstore-head">
     <div class="a4-pagehead-main">
         <h1 class="a4-pagehead-title">{'Discover'|i18n( 'extension/exp_app_store' )}</h1>
-        <p class="a4-pagehead-sub">{'%count apps for Exponential, from the sources of this site.'|i18n( 'extension/exp_app_store', '', hash( '%count', $data.total ) )}</p>
+        <p class="a4-pagehead-sub">{'%{if and( $data.featured|count|eq( 0 ), $data.popular|count|eq( 0 ) )}
+{if and( $data.rules_on, $data.errors|count|eq( 0 ) )}
+<div class="a4-empty">{'No app passes the display rules of this App Store yet (Information, Display rules).'|i18n( 'extension/exp_app_store' )}</div>
+{else}
+<div class="a4-empty"></div>
+{/if}
+{/if} apps for Exponential, from the sources of this site.'|i18n( 'extension/exp_app_store', '', hash( '%count', $data.total ) )}</p>
     </div>
 </header>
 
@@ -44,6 +50,8 @@
          more_url=concat( 'appstore/view/categories/(category)/', $as_row.id ) more_text=concat( 'See all'|i18n( 'extension/exp_app_store' ), ' (', $as_row.count, ')' )}
 {/foreach}
 
-{if and( $data.featured|count|eq( 0 ), $data.popular|count|eq( 0 ) )}
+{if and( $data.featured|count|eq( 0 ), $data.popular|count|eq( 0 ), $data.rules_on, $data.errors|count|eq( 0 ) )}
+<div class="a4-empty">{'No app passes the display rules of this App Store yet (Information, Display rules).'|i18n( 'extension/exp_app_store' )}</div>
+{elseif and( $data.featured|count|eq( 0 ), $data.popular|count|eq( 0 ) )}
 <div class="a4-empty">{'No source answered and nothing is cached yet. Check Sources, or run the refresh: php extension/exp_app_store/bin/php/appstore.php refresh'|i18n( 'extension/exp_app_store' )}</div>
 {/if}

@@ -66,7 +66,7 @@ class expAppStoreCatalog
      */
     public static function discover( $perRow = 12 )
     {
-        $catalogue = expAppStoreSources::catalogue();
+        $catalogue = self::visible();
         $stale = expAppStoreHttp::$stale;
         $apps = array_values( array_filter( $catalogue, function ( $app ) { return !$app['abandoned']; } ) );
         usort( $apps, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
@@ -104,7 +104,7 @@ class expAppStoreCatalog
     public static function categories()
     {
         $counts = array();
-        foreach ( expAppStoreSources::catalogue() as $app )
+        foreach ( self::visible() as $app )
         {
             if ( $app['abandoned'] )
             {
@@ -135,7 +135,7 @@ class expAppStoreCatalog
      */
     public static function category( $id, $page = 1, $perPage = 24 )
     {
-        $apps = array_values( array_filter( expAppStoreSources::catalogue(), function ( $app ) use ( $id ) { return !$app['abandoned'] && $app['category'] === $id; } ) );
+        $apps = array_values( array_filter( self::visible(), function ( $app ) use ( $id ) { return !$app['abandoned'] && $app['category'] === $id; } ) );
         usort( $apps, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
         $page = max( 1, (int)$page );
         return array( 'apps' => self::markAll( array_slice( $apps, ( $page - 1 ) * $perPage, $perPage ) ), 'total' => count( $apps ),
@@ -147,18 +147,18 @@ class expAppStoreCatalog
      */
     public static function downloads( $limit = 50 )
     {
-        $apps = array_values( expAppStoreSources::catalogue() );
+        $apps = array_values( self::visible() );
         usort( $apps, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
         if ( $limit > 0 )
         {
             $apps = array_slice( $apps, 0, $limit );
         }
         $total = 0;
-        foreach ( expAppStoreSources::catalogue() as $app )
+        foreach ( self::visible() as $app )
         {
             $total += $app['downloads'];
         }
-        return array( 'apps' => self::markAll( $apps ), 'total_downloads' => $total, 'count' => count( expAppStoreSources::catalogue() ) );
+        return array( 'apps' => self::markAll( $apps ), 'total_downloads' => $total, 'count' => count( self::visible() ) );
     }
 
     /** @var array|null name => row of the update check's cached answer */
@@ -177,10 +177,69 @@ class expAppStoreCatalog
         return self::$checked;
     }
 
+    /** @var array|null the catalogue after the display rules, for this request */
+    protected static $visible = null;
+
+    /**
+     * The catalogue of every source after the display rules (appstore.ini [DisplayRules]): what Discover,
+     * Categories, Downloads and Search may show, keyed by name, each app with its status.
+     */
+    public static function visible()
+    {
+        if ( self::$visible === null )
+        {
+            self::$visible = expAppStoreDisplayRules::filter( expAppStoreSources::catalogue() );
+        }
+        return self::$visible;
+    }
+
+    /**
+     * Whether an app may be shown on the store's lists and its page; an app this site has installed is always
+     * reachable from Library and Updates.
+     */
+    public static function isVisible( array $app )
+    {
+        return expAppStoreDisplayRules::isShown( $app );
+    }
+
+    /**
+     * A search over the visible catalogue (the display rules on): the words in the name, title or description,
+     * most downloaded first, one page.
+     *
+     * @return array hash results, total, page, pages, error, source, source_name
+     */
+    public static function search( $query, $page = 1, $perPage = 24 )
+    {
+        $words = preg_split( '/\s+/', strtolower( trim( (string)$query ) ), -1, PREG_SPLIT_NO_EMPTY );
+        $hits = array_values( array_filter( self::visible(), function ( $app ) use ( $words )
+        {
+            $text = strtolower( $app['name'] . ' ' . $app['title'] . ' ' . $app['description'] . ' ' . implode( ' ', (array)$app['keywords'] ) );
+            foreach ( $words as $word )
+            {
+                if ( strpos( $text, $word ) === false )
+                {
+                    return false;
+                }
+            }
+            return true;
+        } ) );
+        usort( $hits, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
+        $page = max( 1, (int)$page );
+        $perPage = max( 1, (int)$perPage );
+        return array( 'results' => array_slice( $hits, ( $page - 1 ) * $perPage, $perPage ), 'total' => count( $hits ), 'page' => $page,
+                      'pages' => max( 1, (int)ceil( count( $hits ) / $perPage ) ), 'error' => null, 'source' => '',
+                      'source_name' => 'the App Store' );
+    }
+
     /** Forgets the installed rows (after a run in the same request) */
     public static function reset()
     {
         self::$installed = null;
         self::$checked = null;
+        self::$visible = null;
+        if ( class_exists( 'expAppStoreDisplayRules' ) )
+        {
+            expAppStoreDisplayRules::reset();
+        }
     }
 }

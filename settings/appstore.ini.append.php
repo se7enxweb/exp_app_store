@@ -233,4 +233,151 @@ Stores[]
 Stores[sevenx]=https://appstore.se7enx.com
 Stores[exponential]=https://appstore.exponential.earth
 
+[DisplayRules]
+# Which apps the App Store shows (doc/DISPLAY_RULES.md). Every list of apps this site does not have (Discover,
+# Categories, Downloads, Search, an app's page, Featured, the curated entries) passes through these rules, whatever
+# source an app comes from (Packagist, a registry, a private repository): no other package can show. Library and
+# Updates list what this site already has; they are never filtered and show each app's status. The admin App Store
+# shows the rules, what each one hides, and why one package is shown or hidden (Information, Display rules).
+#
+# The rules, in this order (the first that hides an app is the reason given):
+#   1. ExcludePackages[]              these names never show
+#   2. installed by default           DefaultInstalledPackages[] and, with HideKernelRequirements, what this
+#                                     installation requires through KernelPackages[] (ExclusionMode below)
+#   3. ExcludePatterns[]              glob or regular expression on vendor/name
+#   4. ExcludeTypes[]                 Composer types that never show
+#   5. type gate                      exponential-extension only (AllowLegacyType adds ezpublish-legacy-extension)
+#   6. status gate                    the official status is in AllowedStatuses[]; Deprecated never shows here
+#   7. allow list                     with RequireApproval=enabled, only ApprovedPackages[]
+# enabled (the default) or disabled: disabled shows every app of the sources, as before this setting existed.
+Enabled=enabled
+# enabled (the default): only the packages on ApprovedPackages[] are shown, on every surface that runs this
+# extension: appstore.se7enx.com, appstore.exponential.earth and each site's admin App Store.
+RequireApproval=enabled
+# The owner-reviewed allow list (vendor/name, lower case). PENDING THE OWNER'S APPROVAL: the "small fixed list" of the
+# official status list draft (2026-12-03): ten packages, each an exponential-extension labeled Supported or Approved,
+# not installed by default and not excluded. The store infrastructure itself (exp_app_store, exp_app_market,
+# exp_package_registry) is not offered in the store. A site or siteaccess override of ApprovedPackages[] replaces it.
+ApprovedPackages[]
+ApprovedPackages[]=se7enxweb/sevenx_payment_stripe
+ApprovedPackages[]=se7enxweb/sevenx_paypal
+ApprovedPackages[]=se7enxweb/ezauthorize
+ApprovedPackages[]=se7enxweb/sevenx_valkey_cache
+ApprovedPackages[]=se7enxweb/sevenx_valkey
+ApprovedPackages[]=se7enxweb/ticketsystem
+ApprovedPackages[]=se7enxweb/ezpm
+ApprovedPackages[]=se7enxweb/adminaid
+ApprovedPackages[]=se7enxweb/bcurlaliaswithdash
+ApprovedPackages[]=se7enxweb/cjw-bootstrap5
+# enabled: the original extension type ezpublish-legacy-extension passes the type gate too. Default disabled: only
+# exponential-extension.
+AllowLegacyType=disabled
+# The statuses the status gate lets through: supported, approved (deprecated is never shown on the store's lists).
+AllowedStatuses[]
+AllowedStatuses[]=supported
+AllowedStatuses[]=approved
+# The store's own status list, over what a package states: PackageStatus[<vendor/name>]=supported|approved|deprecated,
+# and ReplacedBy[<vendor/name>]=<what replaces a deprecated one>. A package states its own status in composer.json
+# extra.exponential.status (and extra.exponential.replaced-by), ezinfo.php 'Official status' ('Replaced by') and
+# extension.xml <status>.
+PackageStatus[]
+PackageStatus[se7enxweb/exp_app_store]=supported
+PackageStatus[se7enxweb/exp_app_market]=supported
+# the labels of the allow list (official status list draft, 2026-12-03), until each package states its own
+PackageStatus[se7enxweb/sevenx_payment_stripe]=supported
+PackageStatus[se7enxweb/sevenx_paypal]=supported
+PackageStatus[se7enxweb/ezauthorize]=approved
+PackageStatus[se7enxweb/sevenx_valkey_cache]=supported
+PackageStatus[se7enxweb/sevenx_valkey]=supported
+PackageStatus[se7enxweb/ticketsystem]=supported
+PackageStatus[se7enxweb/ezpm]=supported
+PackageStatus[se7enxweb/adminaid]=approved
+PackageStatus[se7enxweb/bcurlaliaswithdash]=approved
+PackageStatus[se7enxweb/cjw-bootstrap5]=supported
+ReplacedBy[]
+# The status of a package on ApprovedPackages[] that states none: approved (the default), supported, or empty (an
+# approved package must then state its status itself).
+ApprovedImpliesStatus=approved
+# How the default-installed packages are applied:
+#   separate (the default): a rule of its own, before the allow list: a package installed by default is hidden even
+#                           when ApprovedPackages[] names it, and also with RequireApproval=disabled.
+#   combined:               only through the allow list: ApprovedPackages[] minus the default-installed packages.
+#                           With RequireApproval=disabled it then hides nothing.
+# A component package (ComponentPatterns[]) installed by default is hidden in both modes.
+ExclusionMode=separate
+# The packages every installation of this release line (Exponential 6.0) has: the kernel's own se7enxweb requirements
+# (composer.json of se7enxweb/exponential). Maintained per release line; the php-floor packages of each PHP floor are
+# listed in doc/DISPLAY_RULES.md and caught by HideKernelRequirements.
+DefaultInstalledPackages[]
+DefaultInstalledPackages[]=se7enxweb/bcgooglesitemaps
+DefaultInstalledPackages[]=se7enxweb/bcwebsitestatistics
+DefaultInstalledPackages[]=se7enxweb/birthday
+DefaultInstalledPackages[]=se7enxweb/enhancedezbinaryfile
+DefaultInstalledPackages[]=se7enxweb/enhancedselection2
+DefaultInstalledPackages[]=se7enxweb/exp_request_shield
+DefaultInstalledPackages[]=se7enxweb/expcomponents-archive
+DefaultInstalledPackages[]=se7enxweb/expcomponents-authentication
+DefaultInstalledPackages[]=se7enxweb/expcomponents-base
+DefaultInstalledPackages[]=se7enxweb/expcomponents-cache
+DefaultInstalledPackages[]=se7enxweb/expcomponents-configuration
+DefaultInstalledPackages[]=se7enxweb/expcomponents-console-tools
+DefaultInstalledPackages[]=se7enxweb/expcomponents-database
+DefaultInstalledPackages[]=se7enxweb/expcomponents-debug
+DefaultInstalledPackages[]=se7enxweb/expcomponents-event-log
+DefaultInstalledPackages[]=se7enxweb/expcomponents-feed
+DefaultInstalledPackages[]=se7enxweb/expcomponents-image-conversion
+DefaultInstalledPackages[]=se7enxweb/expcomponents-mail
+DefaultInstalledPackages[]=se7enxweb/expcomponents-mvc-tools
+DefaultInstalledPackages[]=se7enxweb/expcomponents-persistent-object
+DefaultInstalledPackages[]=se7enxweb/expcomponents-signal-slot
+DefaultInstalledPackages[]=se7enxweb/expcomponents-system-information
+DefaultInstalledPackages[]=se7enxweb/expcomponents-webdav
+DefaultInstalledPackages[]=se7enxweb/exponential-legacy-installer
+DefaultInstalledPackages[]=se7enxweb/expui
+DefaultInstalledPackages[]=se7enxweb/ezautosave
+DefaultInstalledPackages[]=se7enxweb/ezdemo
+DefaultInstalledPackages[]=se7enxweb/ezflow
+DefaultInstalledPackages[]=se7enxweb/ezgmaplocation
+DefaultInstalledPackages[]=se7enxweb/ezie
+DefaultInstalledPackages[]=se7enxweb/ezmbpaex
+DefaultInstalledPackages[]=se7enxweb/ezmultiupload
+DefaultInstalledPackages[]=se7enxweb/ezoracle
+DefaultInstalledPackages[]=se7enxweb/ezpaypal
+DefaultInstalledPackages[]=se7enxweb/ezprestapi
+DefaultInstalledPackages[]=se7enxweb/ezstarrating
+DefaultInstalledPackages[]=se7enxweb/ezupdate
+DefaultInstalledPackages[]=se7enxweb/ezurlmultisite
+DefaultInstalledPackages[]=se7enxweb/ezwebin
+DefaultInstalledPackages[]=se7enxweb/hcaptcha
+DefaultInstalledPackages[]=se7enxweb/ngclasslist
+DefaultInstalledPackages[]=se7enxweb/owsimpleoperator
+DefaultInstalledPackages[]=se7enxweb/powercontent
+DefaultInstalledPackages[]=se7enxweb/recaptcha
+DefaultInstalledPackages[]=se7enxweb/sevenx_themes_simple
+DefaultInstalledPackages[]=se7enxweb/swark
+DefaultInstalledPackages[]=se7enxweb/tron
+DefaultInstalledPackages[]=se7enxweb/xrowmetadata
+# enabled (the default): also hide whatever this installation has as a Composer requirement of one of the
+# KernelPackages[] (read from its composer.json and composer.lock), and those packages themselves.
+HideKernelRequirements=enabled
+KernelPackages[]
+KernelPackages[]=se7enxweb/exponential
+KernelPackages[]=se7enxweb/exponential-php-floor
+# Component libraries (Zeta Components and their Exponential forks). One installed by default is always hidden; one
+# that is not may show only when it passes the type, status and approval gates.
+ComponentPatterns[]
+ComponentPatterns[]=zetacomponents/*
+ComponentPatterns[]=se7enxweb/ezc*
+ComponentPatterns[]=se7enxweb/expcomponents*
+# Mass exclusions. ExcludePatterns[]: a glob (* ? [..]) or a regular expression between two equal delimiters
+# (/../, #..#, ~..~), matched on vendor/name. ExcludeTypes[]: Composer types. ExcludePackages[]: exact names.
+# Examples:
+#   ExcludePatterns[]=zetacomponents/*
+#   ExcludePatterns[]=#^se7enxweb/(ezc|expcomponents)#
+#   ExcludeTypes[]=metapackage
+#   ExcludePackages[]=se7enxweb/ezdemo
+ExcludePatterns[]
+ExcludeTypes[]
+ExcludePackages[]
+
 */ ?>

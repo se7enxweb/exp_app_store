@@ -139,6 +139,10 @@ abstract class expAppStoreSource
             'latest'      => isset( $data['latest'] ) ? (string)$data['latest'] : '',
             'latest_time' => isset( $data['latest_time'] ) ? (int)$data['latest_time'] : 0,
             'downloads_text' => expAppStore::compact( isset( $data['downloads'] ) ? (int)$data['downloads'] : 0 ),
+            // the official status the package's metadata states (composer.json extra.exponential.status), '' when
+            // the source does not say; expAppStoreDisplayRules decides with it
+            'status'      => isset( $data['status'] ) ? (string)$data['status'] : '',
+            'replaced_by' => isset( $data['replaced_by'] ) ? (string)$data['replaced_by'] : '',
         );
     }
 

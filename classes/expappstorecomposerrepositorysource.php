@@ -130,6 +130,9 @@ class expAppStoreComposerRepositorySource extends expAppStoreSource
             'keywords'    => isset( $row['keywords'] ) ? $row['keywords'] : array(),
             'latest'      => $latest,
             'latest_time' => isset( $row['time'] ) ? $row['time'] : 0,
+            'type'        => isset( $row['type'] ) ? $row['type'] : '',
+            'status'      => isset( $row['status'] ) ? $row['status'] : '',
+            'replaced_by' => isset( $row['replaced_by'] ) ? $row['replaced_by'] : '',
         ) );
     }
 

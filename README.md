@@ -42,6 +42,8 @@ Administrator role the policies `appstore/*`. The details, the refresh timer and
 - [doc/BUYING.md](doc/BUYING.md): buying from the admin, the technical flow and its settings
 - [doc/INSTALL.md](doc/INSTALL.md): installing the extension and the refresh timer
 - [doc/CONFIGURATION.md](doc/CONFIGURATION.md): appstore.ini, setting by setting
+- [doc/DISPLAY_RULES.md](doc/DISPLAY_RULES.md): which apps the store shows (type, status, allow list, default-installed and
+  mass exclusions), the labels Supported, Approved and Deprecated (German: [doc/ger-de/DISPLAY_RULES.md](doc/ger-de/DISPLAY_RULES.md))
 - [doc/INSTALLING_APPS.md](doc/INSTALLING_APPS.md): how an install, update and rollback run on every node
 - [doc/SOURCES.md](doc/SOURCES.md): the sources and how to add one
 - [doc/COMMAND_LINE.md](doc/COMMAND_LINE.md): bin/php/appstore.php

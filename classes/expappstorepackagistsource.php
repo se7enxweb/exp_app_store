@@ -163,6 +163,8 @@ class expAppStorePackagistSource extends expAppStoreSource
                     'downloads'   => isset( $row['downloads'] ) ? $row['downloads'] : 0,
                     'favers'      => isset( $row['favers'] ) ? $row['favers'] : 0,
                     'abandoned'   => !empty( $row['abandoned'] ),
+                    // asked for one type: every result is of it (the display rules' type gate needs the type)
+                    'type'        => preg_match( '/^[a-z0-9-]{1,64}$/', (string)$type ) ? (string)$type : '',
                 ) );
             }
         }
@@ -259,7 +261,27 @@ class expAppStorePackagistSource extends expAppStoreSource
             'authors'          => isset( $v['authors'] ) && is_array( $v['authors'] ) ? $v['authors'] : array(),
             'support'          => isset( $v['support'] ) && is_array( $v['support'] ) ? $v['support'] : array(),
             'installer_name'   => self::installerName( isset( $v['extra'] ) && is_array( $v['extra'] ) ? $v['extra'] : array() ),
-        );
+            'type'             => isset( $v['type'] ) ? (string)$v['type'] : '',
+        ) + self::statusOf( isset( $v['extra'] ) && is_array( $v['extra'] ) ? $v['extra'] : array() );
+    }
+
+    /**
+     * The official status a version's extra states (extra.exponential.status, replaced-by): hash status, replaced_by.
+     */
+    public static function statusOf( array $extra )
+    {
+        $exp = isset( $extra['exponential'] ) && is_array( $extra['exponential'] ) ? $extra['exponential'] : array();
+        $replaced = '';
+        foreach ( array( 'replaced-by', 'replaced_by' ) as $key )
+        {
+            if ( isset( $exp[$key] ) && is_string( $exp[$key] ) )
+            {
+                $replaced = trim( $exp[$key] );
+                break;
+            }
+        }
+        return array( 'status' => isset( $exp['status'] ) && is_string( $exp['status'] ) ? strtolower( trim( $exp['status'] ) ) : '',
+                      'replaced_by' => $replaced );
     }
 
     /**
@@ -335,6 +357,8 @@ class expAppStorePackagistSource extends expAppStoreSource
             'keywords'    => isset( $show['keywords'] ) ? $show['keywords'] : array(),
             'latest'      => $latest,
             'latest_time' => $latestRow ? $latestRow['time'] : 0,
+            'status'      => isset( $show['status'] ) ? $show['status'] : '',
+            'replaced_by' => isset( $show['replaced_by'] ) ? $show['replaced_by'] : '',
         ) );
         $app['daily'] = isset( $downloads['daily'] ) ? (int)$downloads['daily'] : 0;
         $app['stars'] = isset( $package['github_stars'] ) ? (int)$package['github_stars'] : 0;

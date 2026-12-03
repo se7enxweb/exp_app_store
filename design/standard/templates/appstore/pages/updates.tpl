@@ -28,7 +28,7 @@
     {foreach $data.rows as $as_row}
     <tr{if $as_row.state|eq( 'update' )} class="a4-appstore-has-update"{/if}>
         <td><span class="a4-appstore-cell-app">{include uri='design:appstore/parts/tile.tpl' package=$as_row.name title=$as_row.title tint=$as_row.tint link=true()}
-            <span><strong>{include uri='design:appstore/parts/app_link.tpl' package=$as_row.name title=$as_row.title}</strong><br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
+            <span><strong>{include uri='design:appstore/parts/app_link.tpl' package=$as_row.name title=$as_row.title}</strong> {include uri='design:appstore/parts/status.tpl' app=$as_row}<br /><span class="a4-muted">{$as_row.name|wash}</span></span></span></td>
         <td><code class="a4-appstore-mono">{$as_row.version|wash}</code>{if $as_row.method|eq( 'files' )} <span class="a4-badge is-warn">{'installed as files'|i18n( 'extension/exp_app_store' )}</span>{/if}</td>
         <td>{if $as_row.latest}<code class="a4-appstore-mono">{$as_row.latest|wash}</code>{else}–{/if}</td>
         <td class="a4-appstore-optional">{if $as_row.latest_time}{$as_row.latest_time|l10n( 'shortdate' )}{else}<span class="a4-muted">–</span>{/if}</td>

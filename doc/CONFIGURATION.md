@@ -75,3 +75,24 @@ page fetches only its own hand-written text.
 | `Runner` | `auto` (the default: the command line runs it directly; the admin within the request when every node is this machine and needs no other user, else as a job of expqueue), `expqueue` or `sync` (see INSTALLING_APPS.md) |
 | `KeepRuns` | how many runs the history keeps |
 | `KeySecret[<host>]` | the name of a secret with the SSH key or HTTPS token for private repositories on that host |
+
+## [DisplayRules]
+
+Which apps the store shows, on every surface (appstore.se7enx.com, appstore.exponential.earth, each site's admin):
+type gate, status gate, allow list, default-installed exclusion and mass exclusions. Every setting, the order of the
+rules and the shipped safe default are explained in [DISPLAY_RULES.md](DISPLAY_RULES.md).
+
+| Setting | Meaning |
+|---|---|
+| `Enabled` | `enabled` (default) or `disabled` (every app of the sources is shown) |
+| `RequireApproval` | `enabled` (default): only `ApprovedPackages[]` |
+| `ApprovedPackages[]` | the owner-reviewed allow list |
+| `AllowLegacyType` | `disabled` (default); `enabled` lets `ezpublish-legacy-extension` through the type gate |
+| `AllowedStatuses[]` | `supported`, `approved` |
+| `PackageStatus[<name>]`, `ReplacedBy[<name>]` | the store's own status list |
+| `ApprovedImpliesStatus` | the status of an approved package that states none (`approved`) |
+| `ExclusionMode` | `separate` (default) or `combined` |
+| `DefaultInstalledPackages[]` | the packages every installation of the release line has |
+| `HideKernelRequirements`, `KernelPackages[]` | also hide what this installation requires through the kernel and php-floor |
+| `ComponentPatterns[]` | component libraries; one installed by default is always hidden |
+| `ExcludePatterns[]`, `ExcludeTypes[]`, `ExcludePackages[]` | mass exclusions (glob or regular expression, types, names) |
