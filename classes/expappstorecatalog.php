@@ -188,9 +188,67 @@ class expAppStoreCatalog
     {
         if ( self::$visible === null )
         {
-            self::$visible = expAppStoreDisplayRules::filter( expAppStoreSources::catalogue() );
+            $apps = expAppStoreSources::catalogue();
+            $apps += self::approvedExtras( $apps );
+            self::$visible = expAppStoreDisplayRules::filter( $apps );
         }
         return self::$visible;
+    }
+
+    /** The keys of an app summary (expAppStoreSource::summary()), what an extra entry keeps */
+    const SUMMARY_KEYS = array( 'name', 'vendor', 'title', 'description', 'type', 'repository', 'url', 'downloads', 'monthly', 'favers',
+                                'abandoned', 'source', 'source_name', 'keywords', 'category', 'tint', 'latest', 'latest_time', 'downloads_text',
+                                'status', 'replaced_by', 'paid', 'price_text' );
+
+    /**
+     * The approved apps ([DisplayRules] ApprovedPackages[] with RequireApproval=enabled) that no source's catalogue
+     * holds: a package of another vendor (from the sources' app detail, Packagist's /packages/<name>.json) or a paid
+     * app a store sells but no public source lists (from the store's answer, [Market] Stores). Kept in
+     * <var>/appstore/approved-extras.json: a page uses what is there, however old, and builds it only when the list of
+     * missing names changed; the refresh timer ($refresh) renews it. name => summary.
+     */
+    public static function approvedExtras( array $catalogue, $refresh = false )
+    {
+        if ( !expAppStoreDisplayRules::enabled() || !expAppStoreDisplayRules::requireApproval() )
+        {
+            return array();
+        }
+        $missing = array_values( array_diff( expAppStoreDisplayRules::approved(), array_keys( $catalogue ) ) );
+        if ( !$missing )
+        {
+            return array();
+        }
+        sort( $missing );
+        $key = sha1( implode( ',', $missing ) . '|' . expAppStore::mode() );
+        $file = class_exists( 'eZSys' ) ? expAppStore::runDir() . '/approved-extras.json' : '';
+        $cached = $file !== '' ? expAppStore::readJson( $file ) : null;
+        if ( !$refresh && $cached && isset( $cached['key'], $cached['entries'] ) && $cached['key'] === $key )
+        {
+            return (array)$cached['entries'];
+        }
+        $entries = array();
+        foreach ( $missing as $name )
+        {
+            $app = expAppStoreSources::app( $name, '', $refresh );
+            $entry = null;
+            if ( $app )
+            {
+                $entry = array_intersect_key( $app, array_flip( self::SUMMARY_KEYS ) );
+            }
+            elseif ( class_exists( 'expAppStoreMarket' ) )
+            {
+                $entry = expAppStoreMarket::catalogueEntry( $name );
+            }
+            if ( $entry )
+            {
+                $entries[$name] = $entry;
+            }
+        }
+        if ( $file !== '' )
+        {
+            expAppStore::writeJson( $file, array( 'key' => $key, 'time' => time(), 'entries' => $entries ) );
+        }
+        return $entries;
     }
 
     /**

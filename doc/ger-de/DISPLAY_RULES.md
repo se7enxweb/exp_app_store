@@ -7,6 +7,18 @@ privates Composer-Repository. Eine Quelle kann Pakete jeder Art enthalten. Welch
 entscheiden die Anzeigeregeln in `appstore.ini [DisplayRules]`. Sie gelten gleich auf jeder Oberfläche, auf der diese
 Erweiterung läuft: appstore.se7enx.com, appstore.exponential.earth und der App Store in der Administration jeder Site.
 
+Die Entscheidungen des Eigentümers hinter den Regeln (03.12.2026):
+
+- eine Liste für alle drei Oberflächen und ein Pakettyp: `exponential-extension`. Ein Paket des ursprünglichen Typs
+  `ezpublish-legacy-extension` wird zuerst mit dem neuen Typ neu veröffentlicht, bevor es erscheinen kann;
+- nichts, was Exponential 6.0.15 standardmäßig installiert, wird angeboten, auf keiner Oberfläche;
+- ein abgekündigtes Paket erscheint nirgends, auch nicht in Bibliothek und Updates einer Site, die es hat;
+- ein Paket, das eine Site installiert hat und das nicht auf der Freigabeliste steht, bleibt in Bibliothek und Updates
+  dieser Site, ohne Einschränkung;
+- Anbieter außerhalb von 7x nur im Einzelfall, über die Freigabeliste;
+- nur der Eigentümer gibt Änderungen der Freigabeliste frei. Ein neues Paket kommt über eine Anfrage, eine Prüfung und
+  die Freigabe des Eigentümers (siehe „Ein Paket anfragen“ unten).
+
 ## Wofür die Regeln gelten
 
 Jede Liste von Apps, die die Site noch nicht hat, läuft durch die Regeln, gleich aus welcher Quelle die Apps kommen:
@@ -18,10 +30,21 @@ Jede Liste von Apps, die die Site noch nicht hat, läuft durch die Regeln, gleic
 - die kuratierten Einträge einer Store-Site (`[Curated]`). Ein Eintrag erscheint nur, wenn sein Paket die Regeln
   besteht.
 
-Bibliothek und Updates zeigen, was die Site bereits installiert hat. Sie werden nie gefiltert. Sie zeigen den
-offiziellen Status jeder App, und eine abgekündigte App ist mit „Abgekündigt, ersetzt durch …“ gekennzeichnet.
+Bibliothek und Updates zeigen, was die Site bereits installiert hat, freigegeben oder nicht, mit dem offiziellen
+Status jeder App. Die einzige Ausnahme: ein abgekündigtes Paket fehlt auch dort.
 
-## Die drei Kennzeichnungen
+Die Packagist-Quelle liest nur Pakete des Typs `exponential-extension` (`[Source_packagist] Types[]`), der Katalog
+enthält also keine Bibliotheken, Kernel, Projektvorlagen oder Metapakete mehr.
+
+### Kostenpflichtige Apps, die keine öffentliche Quelle führt
+
+Eine kostenpflichtige App wird mit einem Lizenzschlüssel aus einer Registry geliefert, keine öffentliche Quelle führt
+sie. Steht ein solches Paket auf `ApprovedPackages[]` und verkauft es ein Store aus `[Market] Stores`, baut der App Store
+seine Karte aus der Antwort des Stores (`market/api/app`): Titel, Zusammenfassung, Preis und der Composer-Typ des Pakets
+aus der Registry des Stores. Danach gelten die Regeln wie für jede andere App. So erscheint expmcp unter Entdecken in
+beiden öffentlichen Stores und in der Administration.
+
+## Die vier Kennzeichnungen
 
 Jedes Paket gibt seinen offiziellen Status an:
 
@@ -29,7 +52,8 @@ Jedes Paket gibt seinen offiziellen Status an:
 | --- | --- | --- |
 | **Supported** (unterstützt) | von 7x oder der Exponential Foundation als Teil der Plattform gepflegt, für die aktuelle Release-Linie veröffentlicht | sichtbar |
 | **Approved** (zugelassen) | geprüft und für den Store angenommen, gepflegt von seinem Autor | sichtbar |
-| **Deprecated** (abgekündigt) | nicht mehr empfohlen; meist durch ein anderes Paket ersetzt | nie sichtbar; in Bibliothek und Updates gekennzeichnet |
+| **Official Community Project** (Community-Projekt) | auf Packagist und in den Registries veröffentlicht, von der Community gepflegt | in den Stores nie sichtbar (`ShowCommunity=enabled` lässt es durch, für später, im Einzelfall); ein installiertes bleibt in Bibliothek und Updates |
+| **Deprecated** (abgekündigt) | nicht mehr empfohlen; meist durch ein anderes Paket ersetzt | nie sichtbar, auch nicht in Bibliothek und Updates |
 
 Ein Paket gibt seinen Status in seinen Metadaten an. Nutzen Sie alle drei Stellen, damit der Status aus dem Paket,
 aus Packagist und aus einer installierten Kopie lesbar ist:
@@ -40,6 +64,8 @@ aus Packagist und aus einer installierten Kopie lesbar ist:
   ```
   Ein abgekündigtes Paket ergänzt `"replaced-by": "vendor/name"`.
 - `ezinfo.php`: `'Official status' => "Supported"` und für ein abgekündigtes Paket `'Replaced by' => "vendor/name"`.
+  Die Werte sind `Supported`, `Approved`, `Community Project` und `Deprecated` (in der composer.json: `supported`,
+  `approved`, `community`, `deprecated`).
 - `extension.xml`: `<status>Supported</status>` in `<metadata>`.
 
 Der App Store nimmt den ersten Status, den er findet:
@@ -75,8 +101,10 @@ Bibliothek, ein abgekündigtes Paket oder ein Paket, das jede Site schon hat, ni
 
 Diese Pakete kommen mit jeder Installation, deshalb bietet der Store sie nicht an:
 
-- `DefaultInstalledPackages[]`: wird pro Release-Linie gepflegt. Für Exponential 6.0 sind das die eigenen
-  se7enxweb-Abhängigkeiten des Kernels (`require` der composer.json von `se7enxweb/exponential`, 48 Pakete);
+- `DefaultInstalledPackages[]`: wird pro Release-Linie gepflegt. Für Exponential 6.0.15 sind das die eigenen
+  se7enxweb-Abhängigkeiten des Kernels (`require` der composer.json von `se7enxweb/exponential` auf main, 49 Pakete,
+  darunter exp_app_store und ezupdate) und jedes se7enxweb-Paket der vier php-floor-Linien (42 weitere, darunter
+  git_manager);
 - mit `HideKernelRequirements=enabled` (Standard) zusätzlich alles, was `composer.json` und `composer.lock` dieser
   Installation als Abhängigkeit eines der `KernelPackages[]` (`se7enxweb/exponential` und
   `se7enxweb/exponential-php-floor`) führen, und diese Pakete selbst. So werden die Pakete der PHP-Untergrenze
@@ -128,11 +156,28 @@ App Store > Information > **Anzeigeregeln** (nur lesend) zeigt:
   offiziellen Status und seine Herkunft und das Ergebnis jeder Regel in ihrer Reihenfolge. Die Adresse der Antwort ist
   `appstore/view/information/(vendor)/<vendor>/(package)/<name>`.
 
-## Die sichere Voreinstellung von 1.1.1
+## Ein Paket anfragen
 
-Die offizielle Statusliste (welche Pakete Supported, Approved oder Deprecated sind) ist ein Entwurf, der auf die
-Freigabe durch den Eigentümer wartet. Bis zur Freigabe wird die Erweiterung mit `RequireApproval=enabled` ausgeliefert,
-und die „kleine feste Liste“ des Entwurfs ist die Freigabeliste. **Der Eigentümer muss diese Liste noch bestätigen.**
+Der Weg in den Store (Eigentümer, 03.12.2026):
+
+1. **Anfrage.** Wer auf einer Store-Site angemeldet ist, fragt unter `market/listing` (appstore.exponential.earth oder
+   appstore.se7enx.com) nach einem Paket: `vendor/name` und warum. Pro Paket eine offene Anfrage. Das Team des Stores
+   erhält ein Ticket (`[Support] StaffQueue` von exp_app_market).
+2. **Prüfung.** Das Team oder ein KI-Prüfer prüft den Typ (`exponential-extension`), den im Paket angegebenen
+   offiziellen Status, den Code und die Tests und hält das Ergebnis als „reviewed“ mit den Befunden fest, oder als
+   „refused“. Der Reiter Requests der Market-Administration (`market/admin/requests`) zeigt jede Anfrage mit dem, was
+   der App Store gerade über das Paket sagt (sichtbar oder ausgeblendet, und durch welche Regel).
+3. **Freigabe durch den Eigentümer.** Nur der Eigentümer gibt frei. Das Paket kommt auf `ApprovedPackages[]` (in dieser
+   Datei für alle Sites oder in der Überschreibung einer Site), und die Anfrage wird als „approved“ markiert.
+4. **Sichtbar.** Nach dem Leeren der Caches erscheint das Paket auf jeder Oberfläche mit der neuen Liste.
+
+Die Anfragen stehen im Ereignisprotokoll des Market (`expmkt_event`, Typen `listing_request` und `listing_step`), ohne
+eigene Tabelle.
+
+## Die geltende Liste mit 1.1.1
+
+`RequireApproval=enabled`, und auf `ApprovedPackages[]`, wie der Eigentümer sie am 03.12.2026 für heute festgelegt hat,
+bis er die fertige offizielle Statusliste (etwa 50 Pakete) freigibt:
 
 | Paket | Kennzeichnung |
 | --- | --- |
@@ -146,13 +191,26 @@ und die „kleine feste Liste“ des Entwurfs ist die Freigabeliste. **Der Eigen
 | se7enxweb/adminaid | Approved |
 | se7enxweb/bcurlaliaswithdash | Approved |
 | se7enxweb/cjw-bootstrap5 | Supported |
+| se7enxweb/expmcp | kostenpflichtige App, in beiden Stores verkauft |
 
-Alle zehn sind vom Typ exponential-extension, werden vom Kernel nicht standardmäßig installiert und stehen auf keiner
-Ausschlussliste. Bis jedes Paket seinen Status selbst angibt, trägt `PackageStatus[]` die Kennzeichnung. Die
-Store-Infrastruktur (exp_app_store, exp_app_market, exp_package_registry) wird im Store nicht angeboten. Ein Paket, das
-eine Installation über ihre eigene Kernel-composer.json verlangt, blendet `HideKernelRequirements` dort aus. Ändert der
-Eigentümer die Liste, ersetzt die neue Liste `ApprovedPackages[]` (in der appstore.ini-Überschreibung der Site oder
-des Siteaccess, oder im nächsten Release).
+Alle elf sind vom Typ exponential-extension, keines wird von Exponential 6.0.15 standardmäßig installiert, und keines
+steht auf einer Ausschlussliste. Bis jedes Paket seinen Status selbst angibt, trägt `PackageStatus[]` die
+Kennzeichnung. exp_app_store, ezupdate und git_manager werden standardmäßig installiert und stehen deshalb nicht auf der
+Liste. Ein Paket, das eine Installation über ihre eigene composer.json verlangt, blendet `HideKernelRequirements` dort
+zusätzlich aus (auf einer Site, die sevenx_payment_stripe selbst verlangt, erscheint es in deren Administration nicht).
+
+## Eine lange Freigabeliste
+
+Die Liste soll auf etwa 250 Pakete wachsen. Die Seiten bleiben auch dann schnell:
+
+- der Katalog wird einmal aus den Quellen gebaut und bis zur nächsten Aktualisierung in
+  `<var>/appstore/catalogue.json` gehalten; die Regeln filtern ihn einmal pro Anfrage im Speicher;
+- die freigegebenen Apps, die kein Quellkatalog enthält (anderer Anbieter, kostenpflichtige App), stehen in
+  `<var>/appstore/approved-extras.json`: eine Seite nimmt die Datei, wie sie ist, und baut sie nur neu, wenn sich die
+  Liste solcher Namen ändert; der Aktualisierungs-Timer erneuert sie (`bin/php/appstore.php refresh`);
+- eine Seite wartet nie auf eine Quelle, wenn eine Antwort im Cache liegt (`[Cache] RequestFetch=missing`);
+- Entdecken zeigt höchstens zwölf Apps pro Regal, Kategorien, Downloads und Suche sind seitenweise
+  (`[AppStore] PerPage`, `DownloadsPerPage`).
 
 ## Einstellungen
 
@@ -162,14 +220,15 @@ Alle stehen in `appstore.ini [DisplayRules]`. Die ausgelieferte Datei erklärt j
 | --- | --- | --- |
 | `Enabled` | enabled | die Regeln überhaupt |
 | `RequireApproval` | enabled | nur `ApprovedPackages[]` |
-| `ApprovedPackages[]` | die zehn oben (Freigabe ausstehend) | die Freigabeliste |
-| `AllowLegacyType` | disabled | `ezpublish-legacy-extension` durch die Typprüfung lassen |
+| `ApprovedPackages[]` | die elf oben | die Freigabeliste (nur der Eigentümer ändert sie) |
+| `AllowLegacyType` | disabled | `ezpublish-legacy-extension` durch die Typprüfung lassen (Eigentümer: nie; neu veröffentlichen) |
 | `AllowedStatuses[]` | supported, approved | deprecated ist nie erlaubt |
+| `ShowCommunity` | disabled | Official Community Projects durch die Statusprüfung lassen |
 | `PackageStatus[<name>]` | die Kennzeichnungen der zehn, exp_app_store und exp_app_market | die eigene Statusliste des Stores |
 | `ReplacedBy[<name>]` | - | was ein abgekündigtes Paket ersetzt |
 | `ApprovedImpliesStatus` | approved | Status eines freigegebenen Pakets ohne eigene Angabe; leer: es muss einen angeben |
 | `ExclusionMode` | separate | separate oder combined |
-| `DefaultInstalledPackages[]` | die 48 se7enxweb-Abhängigkeiten des Kernels | pro Release-Linie |
+| `DefaultInstalledPackages[]` | 6.0.15: die 49 se7enxweb-Abhängigkeiten des Kernels und die 42 php-floor-Pakete | pro Release-Linie |
 | `HideKernelRequirements` | enabled | zusätzlich composer.json und composer.lock lesen |
 | `KernelPackages[]` | se7enxweb/exponential, se7enxweb/exponential-php-floor | deren Abhängigkeiten zählen |
 | `ComponentPatterns[]` | zetacomponents/\*, se7enxweb/ezc\*, se7enxweb/expcomponents\* | Komponentenbibliotheken |

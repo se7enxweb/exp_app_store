@@ -387,4 +387,86 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
         $this->rules( array( 'RequireApproval' => 'disabled' ) );
         $this->assertSame( 'shown', self::rule( $catalogue[0] ) );
     }
+
+    public function testADeprecatedInstalledAppIsShownNowhere()
+    {
+        $this->assertTrue( expAppStoreDisplayRules::hiddenAsDeprecated( array( 'name' => 'v/old', 'status' => 'deprecated' ) ) );
+        // an installed app that is not on the allow list stays in Library and Updates
+        $this->assertFalse( expAppStoreDisplayRules::hiddenAsDeprecated( array( 'name' => 'v/mine', 'status' => '' ) ) );
+        $this->assertFalse( expAppStoreDisplayRules::hiddenAsDeprecated( array( 'name' => 'v/mine', 'status' => 'approved' ) ) );
+        $this->rules( array( 'Enabled' => 'disabled' ) );
+        $this->assertFalse( expAppStoreDisplayRules::hiddenAsDeprecated( array( 'name' => 'v/old', 'status' => 'deprecated' ) ) );
+    }
+
+    public function testTheShippedListHoldsNothingInstalledByDefault()
+    {
+        $ini = (string)file_get_contents( dirname( __DIR__, 2 ) . '/settings/appstore.ini.append.php' );
+        preg_match_all( '/^ApprovedPackages\[\]=(.+)$/m', $ini, $approved );
+        preg_match_all( '/^DefaultInstalledPackages\[\]=(.+)$/m', $ini, $defaults );
+        $this->assertCount( 11, $approved[1] );
+        $this->assertContains( 'se7enxweb/expmcp', $approved[1] );
+        $this->assertSame( array(), array_values( array_intersect( $approved[1], $defaults[1] ) ) );
+        foreach ( array( 'se7enxweb/exp_app_store', 'se7enxweb/ezupdate', 'se7enxweb/git_manager', 'se7enxweb/expcomponents-base' ) as $name )
+        {
+            $this->assertContains( $name, $defaults[1], $name );
+        }
+        // one type on every surface
+        preg_match( '/\[Source_packagist\](.*?)\n\[/s', $ini, $source );
+        preg_match_all( '/^Types\[\]=(.+)$/m', $source[1], $types );
+        $this->assertSame( array( 'exponential-extension' ), $types[1] );
+    }
+
+    public function testCommunityProjectsAreHiddenUnlessShowCommunity()
+    {
+        $this->rules( array( 'RequireApproval' => 'disabled' ) );
+        foreach ( array( 'community', 'Community Project', 'Official Community Project' ) as $written )
+        {
+            $this->assertSame( 'community', expAppStoreDisplayRules::normaliseStatus( $written ), $written );
+        }
+        $decision = expAppStoreDisplayRules::decide( self::app( 'v/c', 'exponential-extension', 'community' ) );
+        $this->assertSame( 'status', $decision['rule'] );
+        $this->assertSame( 'Community Project', $decision['status_label'] );
+        $this->assertStringContainsString( 'ShowCommunity=disabled', $decision['reason'] );
+        // an installed Community Project stays in Library and Updates
+        $this->assertFalse( expAppStoreDisplayRules::hiddenAsDeprecated( array( 'name' => 'v/c', 'status' => 'community' ) ) );
+        $this->rules( array( 'RequireApproval' => 'disabled', 'ShowCommunity' => 'enabled' ) );
+        $this->assertSame( 'shown', self::rule( self::app( 'v/c', 'exponential-extension', 'community' ) ) );
+        // deprecated stays hidden whatever ShowCommunity says
+        $this->assertSame( 'status', self::rule( self::app( 'v/d', 'exponential-extension', 'deprecated' ) ) );
+    }
+
+    public function testCommunityFromEzinfo()
+    {
+        $dir = $this->root . '/extension/comm';
+        mkdir( $dir );
+        file_put_contents( $dir . '/ezinfo.php', "<?php\nreturn array( 'Official status' => 'Community Project' );\n" );
+        $this->assertSame( 'community', expAppStoreDisplayRules::extensionStatus( $dir )['status'] );
+    }
+
+    public function testApprovedAppsOutsideTheCatalogueComeFromTheStores()
+    {
+        $this->rules( array( 'ApprovedPackages' => array( 'v/in', 'se7enxweb/expmcp', 'v/nowhere' ) ) );
+        expAppStore::$settings['Market'] = array( 'Enabled' => 'enabled', 'Stores' => array( 'sevenx' => 'https://appstore.se7enx.com' ) );
+        expAppStore::$settings['Sources'] = array( 'SourceList' => array() );
+        expAppStoreSources::reset();
+        expAppStoreMarket::reset();
+        expAppStoreMarket::$transport = function ( $method, $url, $body )
+        {
+            if ( strpos( $url, '/(package)/expmcp' ) !== false )
+            {
+                return array( 200, json_encode( array( 'ok' => true, 'store' => 'sevenx', 'store_url' => 'https://appstore.se7enx.com',
+                    'app' => array( 'id' => 1, 'package' => 'se7enxweb/expmcp', 'type' => 'exponential-extension', 'title' => 'EXP MCP', 'paid' => true ),
+                    'page_url' => 'https://appstore.se7enx.com/market/app/1' ) ) );
+            }
+            return array( 404, json_encode( array( 'ok' => false ) ) );
+        };
+        $extras = expAppStoreCatalog::approvedExtras( array( 'v/in' => self::app( 'v/in' ) ) );
+        expAppStoreMarket::$transport = null;
+        $this->assertSame( array( 'se7enxweb/expmcp' ), array_keys( $extras ) );
+        // it passes the rules like any other app: type from the store, approved by the list
+        $this->assertSame( 'shown', self::rule( $extras['se7enxweb/expmcp'] ) );
+        // without the allow list nothing is added
+        $this->rules( array( 'RequireApproval' => 'disabled', 'ApprovedPackages' => array( 'se7enxweb/expmcp' ) ) );
+        $this->assertSame( array(), expAppStoreCatalog::approvedExtras( array() ) );
+    }
 }

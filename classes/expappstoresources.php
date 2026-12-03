@@ -30,17 +30,19 @@ class expAppStoreSources
         }
         self::$sources = array();
         self::$errors = array();
-        $ini = expAppStore::ini();
+        // appstore.ini, or expAppStore::$settings when set (the unit tests)
+        $ini = expAppStore::$settings === null ? expAppStore::ini() : null;
         $types = (array)expAppStore::setting( 'SourceTypes', 'Types', array() );
         foreach ( (array)expAppStore::setting( 'Sources', 'SourceList', array() ) as $id )
         {
             $id = (string)$id;
-            if ( !preg_match( '/^[A-Za-z0-9_-]+$/', $id ) || !$ini->hasGroup( 'Source_' . $id ) )
+            $has = $ini ? $ini->hasGroup( 'Source_' . $id ) : isset( expAppStore::$settings['Source_' . $id] );
+            if ( !preg_match( '/^[A-Za-z0-9_-]+$/', $id ) || !$has )
             {
                 self::$errors[] = 'No [Source_' . $id . '] block in appstore.ini';
                 continue;
             }
-            $settings = $ini->group( 'Source_' . $id );
+            $settings = $ini ? $ini->group( 'Source_' . $id ) : (array)expAppStore::$settings['Source_' . $id];
             $type = isset( $settings['Type'] ) ? (string)$settings['Type'] : '';
             $class = isset( $types[$type] ) ? (string)$types[$type] : '';
             if ( $class === '' || !class_exists( $class ) || !is_subclass_of( $class, 'expAppStoreSource' ) )

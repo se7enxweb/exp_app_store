@@ -149,4 +149,33 @@ class MarketTest extends TestCase
         $this->assertNull( expAppStoreMarket::composerAuth( 'bad name!', 'packages.se7enx.com' ) );
         $this->assertSame( 'registry-packages-se7enx-com', expAppStoreMarket::repositoryName( 'packages.se7enx.com' ) );
     }
+
+    public function testAnAppNoSourceListsGetsItsCatalogueEntryFromTheStore()
+    {
+        $entry = expAppStoreMarket::catalogueEntry( 'se7enxweb/expmcp' );
+        $this->assertSame( 'se7enxweb/expmcp', $entry['name'] );
+        $this->assertSame( 'EXP MCP', $entry['title'] );
+        $this->assertSame( 'market:sevenx', $entry['source'] );
+        $this->assertSame( 'appstore.se7enx.com', $entry['source_name'] );
+        $this->assertSame( 'https://appstore.se7enx.com/market/app/7', $entry['url'] );
+        $this->assertTrue( $entry['paid'] );
+        // the store did not say the type: the display rules' type gate hides it
+        $this->assertSame( '', $entry['type'] );
+        $this->assertNull( expAppStoreMarket::catalogueEntry( 'se7enxweb/not-sold' ) );
+        $summaryKeys = array( 'name', 'vendor', 'title', 'description', 'type', 'repository', 'url', 'downloads', 'monthly', 'favers', 'abandoned',
+                              'source', 'source_name', 'keywords', 'category', 'tint', 'latest', 'latest_time', 'downloads_text', 'status', 'replaced_by' );
+        $this->assertSame( array(), array_diff( $summaryKeys, array_keys( $entry ) ) );
+    }
+
+    public function testTheStoresTypeReachesTheEntry()
+    {
+        expAppStoreMarket::reset();
+        expAppStoreMarket::$transport = function ( $method, $url, $body )
+        {
+            return array( 200, json_encode( array( 'ok' => true, 'store' => 'sevenx', 'store_url' => 'https://appstore.se7enx.com',
+                'app' => array( 'id' => 7, 'package' => 'se7enxweb/expmcp', 'type' => 'exponential-extension', 'title' => 'EXP MCP', 'paid' => true ),
+                'page_url' => 'https://appstore.se7enx.com/market/app/7' ) ) );
+        };
+        $this->assertSame( 'exponential-extension', expAppStoreMarket::catalogueEntry( 'se7enxweb/expmcp' )['type'] );
+    }
 }

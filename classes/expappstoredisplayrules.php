@@ -40,7 +40,7 @@
 class expAppStoreDisplayRules
 {
     /** The official statuses (lower case) and the label of each */
-    const STATUSES = array( 'supported' => 'Supported', 'approved' => 'Approved', 'deprecated' => 'Deprecated' );
+    const STATUSES = array( 'supported' => 'Supported', 'approved' => 'Approved', 'community' => 'Community Project', 'deprecated' => 'Deprecated' );
 
     /** The rules in the order they are checked */
     const RULES = array( 'exclude-package', 'default-installed', 'exclude-pattern', 'exclude-type', 'type', 'status', 'approval' );
@@ -140,7 +140,14 @@ class expAppStoreDisplayRules
     public static function allowedStatuses()
     {
         $statuses = array_values( array_intersect( self::names( 'AllowedStatuses' ), array( 'supported', 'approved' ) ) );
-        return $statuses ? $statuses : array( 'supported', 'approved' );
+        $statuses = $statuses ? $statuses : array( 'supported', 'approved' );
+        // an Official Community Project is published but never shown in the stores, unless ShowCommunity=enabled (for
+        // later, case by case)
+        if ( self::flag( 'ShowCommunity', 'disabled' ) )
+        {
+            $statuses[] = 'community';
+        }
+        return $statuses;
     }
 
     /**
@@ -268,7 +275,13 @@ class expAppStoreDisplayRules
     /** Lower case, one of STATUSES, '' for anything else */
     public static function normaliseStatus( $status )
     {
-        $status = strtolower( trim( (string)$status ) );
+        $status = strtolower( trim( preg_replace( '/\s+/', ' ', (string)$status ) ) );
+        // the fourth status (owner, 2026-12-03): Official Community Project, written 'community' in composer.json and
+        // 'Community Project' in ezinfo.php
+        if ( in_array( $status, array( 'community project', 'official community project', 'community-project' ), true ) )
+        {
+            $status = 'community';
+        }
         return isset( self::STATUSES[$status] ) ? $status : '';
     }
 
@@ -467,7 +480,8 @@ class expAppStoreDisplayRules
         else
         {
             $ok = in_array( $status['status'], self::allowedStatuses(), true );
-            $check( 'status', $ok ? 'pass' : 'hide', self::STATUSES[$status['status']] . ' (' . $status['from'] . ')' . ( $ok ? '' : ' is not in AllowedStatuses[]' ) );
+            $check( 'status', $ok ? 'pass' : 'hide', self::STATUSES[$status['status']] . ' (' . $status['from'] . ')'
+                . ( $ok ? '' : ( $status['status'] === 'community' ? ': never shown while ShowCommunity=disabled' : ' is not in AllowedStatuses[]' ) ) );
         }
 
         if ( self::requireApproval() )
@@ -491,6 +505,16 @@ class expAppStoreDisplayRules
             $check( 'approval', 'skip', 'RequireApproval=disabled' );
         }
         return $decision;
+    }
+
+    /**
+     * Whether an installed app (a Library or Updates row, annotated) is left out there: a deprecated package is shown
+     * nowhere while the rules are on, not even to a site that has it. Every other installed package stays, approved
+     * or not.
+     */
+    public static function hiddenAsDeprecated( array $row )
+    {
+        return self::enabled() && isset( $row['status'] ) && $row['status'] === 'deprecated';
     }
 
     public static function isShown( array $app )
@@ -568,7 +592,7 @@ class expAppStoreDisplayRules
             array( 'rule' => 'exclude-pattern', 'label' => 'Excluded patterns', 'setting' => 'ExcludePatterns[]', 'value' => $list( self::patterns( 'ExcludePatterns' ) ) ),
             array( 'rule' => 'exclude-type', 'label' => 'Excluded types', 'setting' => 'ExcludeTypes[]', 'value' => $list( self::names( 'ExcludeTypes' ) ) ),
             array( 'rule' => 'type', 'label' => 'Type gate', 'setting' => 'AllowLegacyType', 'value' => implode( ', ', self::allowedTypes() ) ),
-            array( 'rule' => 'status', 'label' => 'Status gate', 'setting' => 'AllowedStatuses[], PackageStatus[], ApprovedImpliesStatus',
+            array( 'rule' => 'status', 'label' => 'Status gate', 'setting' => 'AllowedStatuses[], ShowCommunity, PackageStatus[], ApprovedImpliesStatus',
                    'value' => implode( ', ', self::allowedStatuses() ) ),
             array( 'rule' => 'approval', 'label' => 'Allow list', 'setting' => 'RequireApproval, ApprovedPackages[]',
                    'value' => ( self::requireApproval() ? 'RequireApproval=enabled: ' : 'RequireApproval=disabled; ' ) . $list( self::approved() ) ),
@@ -588,7 +612,7 @@ class expAppStoreDisplayRules
     {
         $values = array();
         foreach ( array( 'Enabled', 'RequireApproval', 'ApprovedPackages', 'AllowLegacyType', 'AllowedStatuses', 'PackageStatus', 'ReplacedBy',
-                         'ApprovedImpliesStatus', 'DefaultInstalledPackages', 'HideKernelRequirements', 'KernelPackages', 'ExclusionMode',
+                         'ApprovedImpliesStatus', 'ShowCommunity', 'DefaultInstalledPackages', 'HideKernelRequirements', 'KernelPackages', 'ExclusionMode',
                          'ComponentPatterns', 'ExcludePatterns', 'ExcludeTypes', 'ExcludePackages' ) as $name )
         {
             $values[$name] = self::setting( $name, null );

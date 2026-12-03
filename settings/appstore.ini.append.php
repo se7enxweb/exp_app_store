@@ -66,14 +66,10 @@ RepoURL=https://repo.packagist.org
 # The vendors whose packages make the store's catalogue, first one first. Search covers all of Packagist.
 Vendors[]
 Vendors[]=se7enxweb
-# The package types the catalogue lists (empty: every type).
+# The package types the catalogue lists (empty: every type). Only exponential-extension (owner, 2026-12-03): the same one
+# type on every surface; a package of the original type ezpublish-legacy-extension is re-released with the new type first.
 Types[]
 Types[]=exponential-extension
-Types[]=ezpublish-legacy-extension
-Types[]=ezpublish-legacy
-Types[]=library
-Types[]=metapackage
-Types[]=project
 
 # A private Composer repository (Satis, Private Packagist, packages.exponential.earth later): packages.json and
 # the p2/ files. Not listed in SourceList[] until it is set up.
@@ -255,9 +251,10 @@ Enabled=enabled
 # extension: appstore.se7enx.com, appstore.exponential.earth and each site's admin App Store.
 RequireApproval=enabled
 # The owner-reviewed allow list (vendor/name, lower case). PENDING THE OWNER'S APPROVAL: the "small fixed list" of the
-# official status list draft (2026-12-03): ten packages, each an exponential-extension labeled Supported or Approved,
-# not installed by default and not excluded. The store infrastructure itself (exp_app_store, exp_app_market,
-# exp_package_registry) is not offered in the store. A site or siteaccess override of ApprovedPackages[] replaces it.
+# official status list draft (2026-12-03), ten packages, each an exponential-extension labeled Supported or Approved and
+# not installed by default in Exponential 6.0.15, plus the paid app expmcp (owner, 2026-12-03). Nothing installed by
+# default is on it (exp_app_store, ezupdate and git_manager are). Only the owner approves a change of this list; new
+# packages come through a listing request (exp_app_market market/listing), a review, then the owner's approval. A site or siteaccess override of ApprovedPackages[] replaces it.
 ApprovedPackages[]
 ApprovedPackages[]=se7enxweb/sevenx_payment_stripe
 ApprovedPackages[]=se7enxweb/sevenx_paypal
@@ -269,13 +266,21 @@ ApprovedPackages[]=se7enxweb/ezpm
 ApprovedPackages[]=se7enxweb/adminaid
 ApprovedPackages[]=se7enxweb/bcurlaliaswithdash
 ApprovedPackages[]=se7enxweb/cjw-bootstrap5
+# a paid app (subscription), sold by both stores (exp_app_market) and delivered from the registry with a license key: no
+# public source lists it, so its entry comes from the stores' answer ([Market] Stores)
+ApprovedPackages[]=se7enxweb/expmcp
 # enabled: the original extension type ezpublish-legacy-extension passes the type gate too. Default disabled: only
 # exponential-extension.
 AllowLegacyType=disabled
-# The statuses the status gate lets through: supported, approved (deprecated is never shown on the store's lists).
+# The official statuses (owner, 2026-12-03): Supported, Approved, Official Community Project (composer.json "community",
+# ezinfo.php 'Community Project') and Deprecated. The status gate lets through supported and approved. A Community
+# Project is published on Packagist and the registries but never shown in the stores; deprecated is shown nowhere, not
+# even in Library and Updates. An installed Community Project stays in the site's Library and Updates.
 AllowedStatuses[]
 AllowedStatuses[]=supported
 AllowedStatuses[]=approved
+# enabled: Official Community Projects pass the status gate too (for later, case by case). Default disabled.
+ShowCommunity=disabled
 # The store's own status list, over what a package states: PackageStatus[<vendor/name>]=supported|approved|deprecated,
 # and ReplacedBy[<vendor/name>]=<what replaces a deprecated one>. A package states its own status in composer.json
 # extra.exponential.status (and extra.exponential.replaced-by), ezinfo.php 'Official status' ('Replaced by') and
@@ -305,7 +310,7 @@ ApprovedImpliesStatus=approved
 #                           With RequireApproval=disabled it then hides nothing.
 # A component package (ComponentPatterns[]) installed by default is hidden in both modes.
 ExclusionMode=separate
-# The packages every installation of this release line (Exponential 6.0) has: the kernel's own se7enxweb requirements
+# The packages every installation of this release line (Exponential 6.0.15) has: the kernel's own se7enxweb requirements
 # (composer.json of se7enxweb/exponential). Maintained per release line; the php-floor packages of each PHP floor are
 # listed in doc/DISPLAY_RULES.md and caught by HideKernelRequirements.
 DefaultInstalledPackages[]
@@ -314,6 +319,7 @@ DefaultInstalledPackages[]=se7enxweb/bcwebsitestatistics
 DefaultInstalledPackages[]=se7enxweb/birthday
 DefaultInstalledPackages[]=se7enxweb/enhancedezbinaryfile
 DefaultInstalledPackages[]=se7enxweb/enhancedselection2
+DefaultInstalledPackages[]=se7enxweb/exp_app_store
 DefaultInstalledPackages[]=se7enxweb/exp_request_shield
 DefaultInstalledPackages[]=se7enxweb/expcomponents-archive
 DefaultInstalledPackages[]=se7enxweb/expcomponents-authentication
@@ -357,6 +363,50 @@ DefaultInstalledPackages[]=se7enxweb/sevenx_themes_simple
 DefaultInstalledPackages[]=se7enxweb/swark
 DefaultInstalledPackages[]=se7enxweb/tron
 DefaultInstalledPackages[]=se7enxweb/xrowmetadata
+# and every package of the php-floor lines (1.0 for PHP 7.4 to 1.3 for PHP 8.4 and later, newest releases 2026-12-03): a
+# 6.0.15 installation has the ones of its PHP floor, so none of them is offered anywhere
+DefaultInstalledPackages[]=se7enxweb/bccie
+DefaultInstalledPackages[]=se7enxweb/cjw_newsletter
+DefaultInstalledPackages[]=se7enxweb/cjw_themes_jumper
+DefaultInstalledPackages[]=se7enxweb/cjw_tmv
+DefaultInstalledPackages[]=se7enxweb/exp_adminui
+DefaultInstalledPackages[]=se7enxweb/exp_code
+DefaultInstalledPackages[]=se7enxweb/exp_enhanced_link
+DefaultInstalledPackages[]=se7enxweb/exp_oe_tiptap
+DefaultInstalledPackages[]=se7enxweb/expai
+DefaultInstalledPackages[]=se7enxweb/expchangeclass
+DefaultInstalledPackages[]=se7enxweb/explayouts
+DefaultInstalledPackages[]=se7enxweb/explayouts-api
+DefaultInstalledPackages[]=se7enxweb/explayouts-content-browser
+DefaultInstalledPackages[]=se7enxweb/explayouts-content-browser-core
+DefaultInstalledPackages[]=se7enxweb/explayouts-content-browser-ui
+DefaultInstalledPackages[]=se7enxweb/explayouts-core
+DefaultInstalledPackages[]=se7enxweb/explayouts-relation-list-query
+DefaultInstalledPackages[]=se7enxweb/explayouts-site-api
+DefaultInstalledPackages[]=se7enxweb/explayouts-standard
+DefaultInstalledPackages[]=se7enxweb/explayouts-tags-query
+DefaultInstalledPackages[]=se7enxweb/explayouts-ui
+DefaultInstalledPackages[]=se7enxweb/explayouts-ui-api
+DefaultInstalledPackages[]=se7enxweb/exponential-editor-assets
+DefaultInstalledPackages[]=se7enxweb/expquery-translator
+DefaultInstalledPackages[]=se7enxweb/expqueue
+DefaultInstalledPackages[]=se7enxweb/expsite-api
+DefaultInstalledPackages[]=se7enxweb/expsite-app
+DefaultInstalledPackages[]=se7enxweb/expsite-core
+DefaultInstalledPackages[]=se7enxweb/expsite-data-media
+DefaultInstalledPackages[]=se7enxweb/expsite-installer
+DefaultInstalledPackages[]=se7enxweb/expwt
+DefaultInstalledPackages[]=se7enxweb/ezodf
+DefaultInstalledPackages[]=se7enxweb/ezownerchange
+DefaultInstalledPackages[]=se7enxweb/eztags
+DefaultInstalledPackages[]=se7enxweb/git_manager
+DefaultInstalledPackages[]=se7enxweb/sevenx-themes-media
+DefaultInstalledPackages[]=se7enxweb/sevenx_authentication_2fa
+DefaultInstalledPackages[]=se7enxweb/sevenx_dse
+DefaultInstalledPackages[]=se7enxweb/sqliimport
+DefaultInstalledPackages[]=se7enxweb/syndication
+DefaultInstalledPackages[]=se7enxweb/twig
+DefaultInstalledPackages[]=se7enxweb/xrowextract
 # enabled (the default): also hide whatever this installation has as a Composer requirement of one of the
 # KernelPackages[] (read from its composer.json and composer.lock), and those packages themselves.
 HideKernelRequirements=enabled

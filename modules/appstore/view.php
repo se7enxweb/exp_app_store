@@ -262,10 +262,15 @@ switch ( $page )
                                    // a web address only (no ssh remote, no credentials in it)
                                    'repository' => isset( $row['source_url'] ) && preg_match( '#^https?://[^/@\s]+/[^\s@]+$#', (string)$row['source_url'] )
                                        ? preg_replace( '/\.git$/', '', (string)$row['source_url'] ) : '' );
-            // the official status (a deprecated app says what replaces it); Library lists every installed app
+            // the official status; Library lists every installed app, a deprecated one nowhere (owner rule, display rules)
             $shown[$key] = expAppStoreDisplayRules::annotate( $shown[$key] + ( $row['extension'] !== ''
                 ? expAppStoreDisplayRules::extensionStatus( eZExtension::baseDirectory() . '/' . $row['extension'] ) : array() ) );
+            if ( expAppStoreDisplayRules::hiddenAsDeprecated( $shown[$key] ) )
+            {
+                unset( $shown[$key] );
+            }
         }
+        $shown = array_values( $shown );
         $data = array( 'rows' => $shown, 'summary' => expAppStoreLibrary::summary( $rows ), 'filter' => $filter, 'filters' => $filters );
         $sortSpec = array(
             'columns' => array(
@@ -295,9 +300,13 @@ switch ( $page )
         foreach ( $data['rows'] as $key => $row )
         {
             $data['rows'][$key]['state_rank'] = $rank[$row['state']];
-            // Updates lists every installed app, a deprecated one with what replaces it
+            // Updates lists every installed app, a deprecated one nowhere (owner rule, display rules)
             $data['rows'][$key] = expAppStoreDisplayRules::annotate( $data['rows'][$key] + ( !empty( $row['extension'] )
                 ? expAppStoreDisplayRules::extensionStatus( eZExtension::baseDirectory() . '/' . $row['extension'] ) : array() ) );
+            if ( expAppStoreDisplayRules::hiddenAsDeprecated( $data['rows'][$key] ) )
+            {
+                unset( $data['rows'][$key] );
+            }
         }
         $sortSpec = array(
             'columns' => array(

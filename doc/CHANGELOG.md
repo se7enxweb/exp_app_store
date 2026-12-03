@@ -16,10 +16,25 @@
   Library and Updates show it, a deprecated app with what replaces it.
 - Added: a read-only Display rules panel on Information: each rule with its settings and how many apps it hides, and the
   lookup "Why is a package shown or hidden?" (appstore/view/information/(vendor)/<v>/(package)/<p>).
-- Updated: the shipped safe default, pending the owner's approval of the official status list: RequireApproval=enabled with
-  the draft's small fixed list of ten on the allow list (sevenx_payment_stripe, sevenx_paypal, ezauthorize,
-  sevenx_valkey_cache, sevenx_valkey, ticketsystem, ezpm, adminaid, bcurlaliaswithdash, cjw-bootstrap5) and their labels
-  in PackageStatus[].
+- Updated: the list in force (owner, 2026-12-03): RequireApproval=enabled with eleven packages on the allow list
+  (sevenx_payment_stripe, sevenx_paypal, ezauthorize, sevenx_valkey_cache, sevenx_valkey, ticketsystem, ezpm, adminaid,
+  bcurlaliaswithdash, cjw-bootstrap5, expmcp), none installed by default in Exponential 6.0.15, their labels in
+  PackageStatus[]; DefaultInstalledPackages[] holds the 49 se7enxweb requirements of the 6.0.15 kernel and the 42
+  packages of the php-floor lines, and HideKernelRequirements adds what the installation itself requires.
+- Updated: one package type on every surface: [Source_packagist] Types[] lists only exponential-extension (it listed six
+  types, libraries, kernels and metapackages among them).
+- Added: an approved paid app that no public source lists (expmcp, delivered from a registry with a license key) shows
+  in Discover from the answer of a store that sells it ([Market] Stores, market/api/app with the package's type).
+- Added: the fourth official status, Official Community Project (composer.json "community", ezinfo.php 'Community
+  Project'): published on Packagist and the registries, never shown in the stores unless ShowCommunity=enabled (default
+  disabled, for later, case by case); an installed one stays in Library and Updates.
+- Updated: approved apps no source's catalogue holds (another vendor, a paid app) are kept in
+  <var>/appstore/approved-extras.json, built only when that list of names changes and renewed by the refresh timer, so
+  Discover, Search and Categories stay fast with an allow list of some 250 packages.
+- Updated: a deprecated package is shown nowhere, not even in Library and Updates; every other installed package stays
+  there, approved or not.
+- Added: the Develop page says how a package gets listed: a request on a store site (market/listing), a review, then
+  the owner's approval.
 - Updated: exp_app_store states its own status (Supported) in composer.json, ezinfo.php and extension.xml.
 
 ## 1.1.0 (2026-12-02)

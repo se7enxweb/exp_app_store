@@ -7,6 +7,17 @@ private Composer repository. A source can hold any kind of package. The display 
 [DisplayRules]` decide which of them a visitor sees. They apply in the same way on every surface that runs this
 extension: appstore.se7enx.com, appstore.exponential.earth, and the App Store in each site's administration.
 
+The owner's decisions behind the rules (2026-12-03):
+
+- one list for all three surfaces, and one package type: `exponential-extension`. A package of the original type
+  `ezpublish-legacy-extension` is re-released with the new type before it can show;
+- nothing that Exponential 6.0.15 installs by default is offered, on any surface;
+- a deprecated package is shown nowhere, not even in the Library or Updates of a site that has it;
+- a package a site installed that is not on the allow list stays in that site's Library and Updates, without limits;
+- third-party vendors only case by case, through the allow list;
+- only the owner approves a change of the allow list. A new package comes through a listing request, a review, and the
+  owner's approval (see "Asking for a package" below).
+
 ## What the rules cover
 
 Every list of apps that the site does not already have passes through the rules, whatever source the apps come from:
@@ -17,10 +28,20 @@ Every list of apps that the site does not already have passes through the rules,
 - an app's own page. An app the rules hide has no page (404), unless this site has it installed;
 - the curated entries of a store site (`[Curated]`). An entry shows only when its package passes the rules.
 
-Library and Updates list what this site already has installed. They are never filtered. They show each app's
-official status, and a deprecated app is marked "Deprecated, replaced by ...".
+Library and Updates list what this site already has installed, approved or not, with each app's official status. The
+one exception: a deprecated package is left out there too.
 
-## The three labels
+The Packagist source reads only packages of type `exponential-extension` (`[Source_packagist] Types[]`), so the
+catalogue itself no longer holds libraries, kernels, skeletons or metapackages.
+
+### Paid apps no public source lists
+
+A paid app is delivered from a registry with a license key, so no public source lists it. When such a package is on
+`ApprovedPackages[]` and a store of `[Market] Stores` sells it, the App Store builds its card from the store's answer
+(`market/api/app`): title, summary, price, and the package's Composer type from the store's registry. The rules then
+apply to it like to any other app. This is how expmcp shows in Discover on both public stores and in the admin.
+
+## The four labels
 
 Every package states its official status:
 
@@ -28,7 +49,8 @@ Every package states its official status:
 | --- | --- | --- |
 | **Supported** | Maintained by 7x or the Exponential Foundation as part of the platform, released for the current release line | shown |
 | **Approved** | Reviewed and accepted for the store, maintained by its author | shown |
-| **Deprecated** | No longer recommended; usually replaced by another package | never shown; marked in Library and Updates |
+| **Official Community Project** | Published on Packagist and the registries, maintained by the community | never shown in the stores (`ShowCommunity=enabled` lets it through, for later, case by case); an installed one stays in Library and Updates |
+| **Deprecated** | No longer recommended; usually replaced by another package | never shown, not even in Library and Updates |
 
 A package states its status in its metadata. Use all three places, so that the status is readable from the package,
 from Packagist and from an installed copy:
@@ -39,6 +61,8 @@ from Packagist and from an installed copy:
   ```
   A deprecated package adds `"replaced-by": "vendor/name"`.
 - `ezinfo.php`: `'Official status' => "Supported"` and, for a deprecated one, `'Replaced by' => "vendor/name"`.
+  The values are `Supported`, `Approved`, `Community Project` and `Deprecated` (in composer.json: `supported`,
+  `approved`, `community`, `deprecated`).
 - `extension.xml`: `<status>Supported</status>` inside `<metadata>`.
 
 The App Store takes the first status it finds:
@@ -74,8 +98,9 @@ deprecated package, or a package that every site already has.
 
 These packages already come with every installation, so the store does not offer them:
 
-- `DefaultInstalledPackages[]`: maintained per release line. For Exponential 6.0 this is the kernel's own
-  se7enxweb requirements (the `require` of `se7enxweb/exponential`'s composer.json, 48 packages);
+- `DefaultInstalledPackages[]`: maintained per release line. For Exponential 6.0.15 these are the kernel's own
+  se7enxweb requirements (the `require` of `se7enxweb/exponential`'s composer.json on main, 49 packages, exp_app_store
+  and ezupdate among them) and every se7enxweb package of the four php-floor lines (42 more, git_manager among them);
 - with `HideKernelRequirements=enabled` (the default), also everything that this installation's `composer.json` and
   `composer.lock` list as a requirement of one of the `KernelPackages[]` (`se7enxweb/exponential` and
   `se7enxweb/exponential-php-floor`), and those packages themselves. This picks up the packages of the PHP floor that
@@ -127,11 +152,28 @@ App Store > Information > **Display rules** (read only) shows:
   where it came from, and the result of every rule in order. The address of the answer is
   `appstore/view/information/(vendor)/<vendor>/(package)/<name>`.
 
-## The safe default shipped with 1.1.1
+## Asking for a package
 
-The official status list (which packages are Supported, Approved or Deprecated) is a draft waiting for the owner's
-approval. Until it is approved, the extension ships with `RequireApproval=enabled` and the draft's "small fixed list"
-as the allow list. **The owner still has to confirm this list.**
+The way into the store (owner, 2026-12-03):
+
+1. **Request.** Anyone signed in on a store site asks for a package at `market/listing` (appstore.exponential.earth or
+   appstore.se7enx.com): `vendor/name` and why. One open request per package. The store's staff get a ticket
+   (`[Support] StaffQueue` of exp_app_market).
+2. **Review.** The staff, or an AI reviewer, check the type (`exponential-extension`), the official status stated in
+   the package, the code, and the tests, and record the result as "reviewed" with their findings, or "refused". The
+   Requests tab of the market's administration (`market/admin/requests`) lists every request with what the App Store
+   says of the package right now (shown or hidden, and by which rule).
+3. **Owner approval.** Only the owner approves. The package goes onto `ApprovedPackages[]` (in this file for every
+   site, or in a site's override), and the request is marked "approved".
+4. **Shown.** After the caches are cleared, the package shows on every surface that has the new list.
+
+The requests are kept in the market's event record (`expmkt_event`, types `listing_request` and `listing_step`), with no
+table of their own.
+
+## The list in force with 1.1.1
+
+`RequireApproval=enabled`, and on `ApprovedPackages[]`, as the owner set it on 2026-12-03 for today, until the owner
+approves the finished official status list (about 50 packages):
 
 | Package | Label |
 | --- | --- |
@@ -145,12 +187,26 @@ as the allow list. **The owner still has to confirm this list.**
 | se7enxweb/adminaid | Approved |
 | se7enxweb/bcurlaliaswithdash | Approved |
 | se7enxweb/cjw-bootstrap5 | Supported |
+| se7enxweb/expmcp | paid app, sold by both stores |
 
-All ten are of type exponential-extension, are not installed by default by the kernel, and are on no exclude list.
-Until each one states its own status, `PackageStatus[]` carries its label. The store infrastructure (exp_app_store,
-exp_app_market, exp_package_registry) is not offered in the store. A package that an installation requires through
-its own kernel composer.json is hidden there by `HideKernelRequirements`. When the owner changes the list, the new list
-replaces `ApprovedPackages[]` (in the site's or the siteaccess's appstore.ini override, or in the next release).
+All eleven are of type exponential-extension, none is installed by default in Exponential 6.0.15, and none is on an
+exclude list. Until each one states its own status, `PackageStatus[]` carries its label. exp_app_store, ezupdate and
+git_manager are installed by default and are therefore not on the list. A package that an installation requires
+through its own composer.json is also hidden there by `HideKernelRequirements` (on a site that requires
+sevenx_payment_stripe itself, it does not show in that site's admin).
+
+## A long allow list
+
+The list is meant to grow to about 250 packages. The pages stay fast with that many:
+
+- the catalogue is built from the sources once and kept in `<var>/appstore/catalogue.json` until the next refresh; the
+  rules filter it in memory once per request;
+- the approved apps no source's catalogue holds (another vendor, a paid app) are kept in
+  `<var>/appstore/approved-extras.json`: a page uses it as it is and builds it only when the list of such names
+  changes, and the refresh timer renews it (`bin/php/appstore.php refresh`);
+- a page never waits for a source when an answer is cached (`[Cache] RequestFetch=missing`);
+- Discover shows at most twelve apps per shelf, Categories, Downloads and Search are paged (`[AppStore] PerPage`,
+  `DownloadsPerPage`).
 
 ## Settings reference
 
@@ -160,14 +216,15 @@ All of them are in `appstore.ini [DisplayRules]`. The shipped file explains each
 | --- | --- | --- |
 | `Enabled` | enabled | the rules at all |
 | `RequireApproval` | enabled | only `ApprovedPackages[]` |
-| `ApprovedPackages[]` | the ten above (pending the owner) | the allow list |
-| `AllowLegacyType` | disabled | let `ezpublish-legacy-extension` through the type gate |
+| `ApprovedPackages[]` | the eleven above | the allow list (only the owner changes it) |
+| `AllowLegacyType` | disabled | let `ezpublish-legacy-extension` through the type gate (owner: never; re-release instead) |
 | `AllowedStatuses[]` | supported, approved | deprecated can never be allowed |
+| `ShowCommunity` | disabled | let Official Community Projects through the status gate |
 | `PackageStatus[<name>]` | the labels of the ten, exp_app_store and exp_app_market | the store's own status list |
 | `ReplacedBy[<name>]` | - | what replaces a deprecated package |
 | `ApprovedImpliesStatus` | approved | the status of an approved package that states none; empty: it must state one |
 | `ExclusionMode` | separate | separate or combined |
-| `DefaultInstalledPackages[]` | the kernel's 48 se7enxweb requirements | per release line |
+| `DefaultInstalledPackages[]` | 6.0.15: the kernel's 49 se7enxweb requirements and the 42 php-floor packages | per release line |
 | `HideKernelRequirements` | enabled | also read composer.json and composer.lock |
 | `KernelPackages[]` | se7enxweb/exponential, se7enxweb/exponential-php-floor | whose requirements count |
 | `ComponentPatterns[]` | zetacomponents/\*, se7enxweb/ezc\*, se7enxweb/expcomponents\* | component libraries |

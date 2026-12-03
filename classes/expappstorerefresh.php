@@ -67,6 +67,9 @@ class expAppStoreRefresh
         expAppStoreSources::reset();
         expAppStoreSources::catalogue();
         expAppStoreUpdates::cached( new expAppStoreLibrary() );
+        // the approved apps no source's catalogue holds (another vendor, a paid app a store sells), fetched now
+        $extras = expAppStoreCatalog::approvedExtras( expAppStoreSources::catalogue(), true );
+        $tell( sprintf( 'approved apps outside the catalogue: %d', count( $extras ) ) );
         // the site's hand-written entries ([Curated], when the siteaccess of this run has them), read once here
         if ( class_exists( 'expAppStoreCurated' ) && class_exists( 'eZContentObjectTreeNode' ) && expAppStoreCurated::enabled() )
         {
