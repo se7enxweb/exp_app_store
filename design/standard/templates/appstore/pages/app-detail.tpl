@@ -13,10 +13,9 @@
         <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$data.name|wash}</code></p>
     </div>
 </header>
+{* a paid app that a store sells needs no notice: its offer below says where it comes from *}
 {if or( $as_local, $data.market|count|eq( 0 ) )}<div class="a4-notice is-info" role="status"><strong class="a4-notice-title">{'Not in any source'|i18n( 'extension/exp_app_store' )}</strong>
-</span></div>{/if}
-|i18n( 'extension/exp_app_store' )}</strong>
-    <span>{if $as_local}{'No source of this site lists it: it is installed here only (as files, a git working copy or a package of another repository), so the App Store has no releases of it to install or update.'|i18n( 'extension/exp_app_store' )}{else}{'No source of this site lists it, and this site does not have it.'|i18n( 'extension/exp_app_store' )}{/if}{if $data.source_error} ({$data.source_error|wash}){/if}</span></div>
+    <span>{if $as_local}{'No source of this site lists it: it is installed here only (as files, a git working copy or a package of another repository), so the App Store has no releases of it to install or update.'|i18n( 'extension/exp_app_store' )}{else}{'No source of this site lists it, and this site does not have it.'|i18n( 'extension/exp_app_store' )}{/if}{if $data.source_error} ({$data.source_error|wash}){/if}</span></div>{/if}
 {if and( is_set( $data.curated ), $data.curated )}{include uri='design:appstore/parts/curated.tpl' entry=$data.curated}{/if}
 {include uri='design:appstore/parts/market.tpl' offers=$data.market license=$data.license package=$data.name can_buy=$can_buy}
 {if $as_local}
