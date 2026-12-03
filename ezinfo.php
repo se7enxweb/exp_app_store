@@ -11,11 +11,10 @@ class exp_app_storeInfo
     {
         return array(
             'Name' => "Exponential App Store",
-            'Version' => "1.1.4",
+            'Version' => "1.1.5",
+            'Official status' => "Supported",
             'Copyright' => "Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.",
             'License' => "GNU General Public License v2.0 (or any later version)",
-            'Official status' => "Supported",
-            'Replaced by' => "",
             'Info_url' => "https://github.com/se7enxweb/exp_app_store",
         );
     }
