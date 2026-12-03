@@ -49,8 +49,8 @@
         <div><dt>{'Allow list'|i18n( 'extension/exp_app_store' )}</dt><dd>{if $data.rules.require_approval}<span class="a4-badge is-ok">{'required'|i18n( 'extension/exp_app_store' )}</span>{else}<span class="a4-badge is-warn">{'not required'|i18n( 'extension/exp_app_store' )}</span>{/if} {$data.rules.approved|implode( ', ' )|wash}</dd></div>
     </dl>
     <div class="a4-table-wrap"><table class="a4-table a4-appstore-table">
-        <thead><tr><th scope="col">{'Rule'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'Settings'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'In force'|i18n( 'extension/exp_app_store' )}</th><th scope="col" class="a4-end">{'Hides'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
-        <tbody>{foreach $data.rules.rules as $as_rule}<tr><td><strong>{$as_rule.label|i18n( 'extension/exp_app_store' )|wash}</strong><br /><span class="a4-muted">{$as_rule.rule|wash}</span></td><td><code class="a4-appstore-mono">{$as_rule.setting|wash}</code></td><td>{$as_rule.value|wash}</td><td class="a4-end">{$as_rule.hidden|wash}</td></tr>{/foreach}</tbody>
+        <thead><tr><th scope="col">{'Rule'|i18n( 'extension/exp_app_store' )}</th><th scope="col">{'In force'|i18n( 'extension/exp_app_store' )}</th><th scope="col" class="a4-end">{'Hides'|i18n( 'extension/exp_app_store' )}</th></tr></thead>
+        <tbody>{foreach $data.rules.rules as $as_rule}<tr><td><strong>{$as_rule.label|i18n( 'extension/exp_app_store' )|wash}</strong> <span class="a4-muted">({$as_rule.rule|wash})</span><br /><code class="a4-appstore-mono">{$as_rule.setting|wash}</code></td><td>{$as_rule.value|wash}</td><td class="a4-end">{$as_rule.hidden|wash}</td></tr>{/foreach}</tbody>
     </table></div>
     {foreach $data.rules.pattern_errors as $as_pattern}<div class="a4-notice is-bad">{'Not a valid regular expression, never matches:'|i18n( 'extension/exp_app_store' )} <code class="a4-appstore-mono">{$as_pattern|wash}</code></div>{/foreach}
     <form class="a4-filterbar a4-appstore-searchbar" method="post" action={'appstore/search'|ezurl}>
