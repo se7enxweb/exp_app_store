@@ -45,6 +45,13 @@ class expAppStoreRefresh
 
         $names = array_merge( (array)expAppStore::setting( 'Featured', 'Apps', array() ), array_keys( $result['rows'] ) );
         $catalogue = expAppStoreSources::catalogue();
+        // every app the store lists (the display rules on): its page's answers fetched now, so no visitor waits for a
+        // source on the first view of an app page
+        if ( class_exists( 'expAppStoreDisplayRules' ) && expAppStoreDisplayRules::enabled() )
+        {
+            expAppStoreCatalog::reset();
+            $names = array_merge( $names, array_keys( expAppStoreDisplayRules::filter( $catalogue ) ) );
+        }
         foreach ( array_unique( $names ) as $name )
         {
             if ( !isset( $catalogue[$name] ) )
