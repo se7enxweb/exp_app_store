@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4 (2026-12-03)
+
+- Updated: the refresh (the timer, bin/php/appstore.php refresh) fetches the page of every app the store lists, not
+  only the featured and installed ones, so the first view of an app page no longer waits 6 to 26 seconds for a source.
+
 ## 1.1.3 (2026-12-03)
 
 - Fixed: the page of an approved paid app that no source lists (expmcp: sold by both stores, delivered from a registry
