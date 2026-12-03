@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.3 (2026-12-03)
+
+- Fixed: the page of an approved paid app that no source lists (expmcp: sold by both stores, delivered from a registry
+  with a license key) answered "App not found" after 13 to 17 seconds although Discover links to it. Its page is now
+  built from the answer of the store that sells it (title, summary, price, type, the market page), unless the site holds
+  a license key and reads the registry with it.
+- Updated: a source's refusal (HTTP 401, 403, 404, 410) is cached for the TTL like an answer, so a page no longer waits
+  for the same refusals on every view.
+
 ## 1.1.2 (2026-12-03)
 
 - Fixed: Discover's subtitle printed template code (an edit of 1.1.1 had put the empty-state block into it), and the app
