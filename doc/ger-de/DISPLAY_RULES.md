@@ -85,16 +85,17 @@ Die erste Regel, die eine App ausblendet, wird als Grund genannt.
 | 2 | default-installed | `DefaultInstalledPackages[]`, `HideKernelRequirements`, `KernelPackages[]`, `ExclusionMode`, `ComponentPatterns[]` | Pakete, die jede Installation schon hat |
 | 3 | exclude-pattern | `ExcludePatterns[]` | Namen, die auf ein Glob-Muster oder einen regulären Ausdruck passen |
 | 4 | exclude-type | `ExcludeTypes[]` | diese Composer-Typen |
-| 5 | type | `AllowLegacyType` | jeden Typ außer `exponential-extension` (und `ezpublish-legacy-extension`, wenn `AllowLegacyType=enabled`) |
-| 6 | status | `AllowedStatuses[]`, `PackageStatus[]`, `ReplacedBy[]`, `ApprovedImpliesStatus` | einen anderen Status als Supported oder Approved, oder gar keinen. Deprecated immer |
-| 7 | approval | `RequireApproval`, `ApprovedPackages[]` | mit `RequireApproval=enabled` alles, was nicht auf der Freigabeliste steht |
+| 5 | platform-bundle | `ShowPlatformBundles`, `PlatformBundleTypes[]`, `PlatformBundlePatterns[]` | Bundles von eZ Platform, Ibexa und Exponential Platform (Typen symfony-bundle, ezplatform-bundle, ibexa-bundle; Namen wie se7enxweb/exponential-platform*, */*-bundle, ezsystems/*, ibexa/*, netgen/*-bundle): derzeit nicht angeboten |
+| 6 | type | `AllowLegacyType` | jeden Typ außer `exponential-extension` (und `ezpublish-legacy-extension`, wenn `AllowLegacyType=enabled`) |
+| 7 | status | `AllowedStatuses[]`, `PackageStatus[]`, `ReplacedBy[]`, `ApprovedImpliesStatus` | einen anderen Status als Supported oder Approved, oder gar keinen. Deprecated immer |
+| 8 | approval | `RequireApproval`, `ApprovedPackages[]` | mit `RequireApproval=enabled` alles, was nicht auf der Freigabeliste steht |
 
 `Enabled=disabled` schaltet alle Regeln ab. Der Store zeigt dann jede App seiner Quellen, wie vor 1.1.1.
 
 ### Die Freigabeliste
 
 `RequireApproval=enabled` ist der Standard. Nur die Pakete auf `ApprovedPackages[]` werden gezeigt. Die Liste wird
-vom Eigentümer geprüft. Ein Paket auf der Liste muss trotzdem die Regeln 1 bis 6 bestehen: Eine Freigabe macht eine
+vom Eigentümer geprüft. Ein Paket auf der Liste muss trotzdem die Regeln 1 bis 7 bestehen: Eine Freigabe macht eine
 Bibliothek, ein abgekündigtes Paket oder ein Paket, das jede Site schon hat, nicht sichtbar.
 
 ### Standardmäßig installierte Pakete
@@ -235,6 +236,8 @@ Alle stehen in `appstore.ini [DisplayRules]`. Die ausgelieferte Datei erklärt j
 | `ExcludePatterns[]` | - | Glob-Muster oder regulärer Ausdruck |
 | `ExcludeTypes[]` | - | Composer-Typen |
 | `ExcludePackages[]` | - | genaue Namen |
+| `ShowPlatformBundles` | disabled | Bundles von eZ Platform, Ibexa und Exponential Platform anbieten (später) |
+| `PlatformBundleTypes[]`, `PlatformBundlePatterns[]` | symfony-bundle, ezplatform-bundle, ibexa-bundle; acht Namensmuster | was als Plattform-Bundle gilt |
 
 Um eine Einstellung nur für eine Store-Site zu ändern, überschreiben Sie sie in der `appstore.ini.append.php` dieses
 Siteaccess. Leeren Sie danach den INI- und den Template-Cache.

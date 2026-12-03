@@ -33,6 +33,10 @@
   Discover, Search and Categories stay fast with an allow list of some 250 packages.
 - Updated: a deprecated package is shown nowhere, not even in Library and Updates; every other installed package stays
   there, approved or not.
+- Added: eZ Platform, Ibexa and Exponential Platform bundles are not offered at this time (owner, 2026-12-03): the rule
+  platform-bundle hides the types symfony-bundle, ezplatform-bundle and ibexa-bundle and the names of
+  PlatformBundlePatterns[] (se7enxweb/exponential-platform*, */*-bundle, ezsystems/*, ibexa/*, */ez*-bundle,
+  */ezplatform*, */ibexa*, netgen/*-bundle); ShowPlatformBundles=enabled offers them later.
 - Added: every app card and app page shows its official status (Supported, Approved) with the shared badge, and the
   compatibility "Exponential 6"; Supported apps come before Approved ones in Discover, a category and the search, and
   fill the featured row after the [Featured] Apps[].

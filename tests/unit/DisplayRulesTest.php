@@ -287,7 +287,7 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
         $decision = expAppStoreDisplayRules::decide( self::app( 'zetacomponents/base', 'library', 'deprecated' ) );
         $this->assertSame( 'exclude-package', $decision['rule'] );
         $this->assertSame( expAppStoreDisplayRules::RULES, array_map( function ( $c ) { return $c['rule']; }, $decision['checks'] ) );
-        $this->assertSame( array( 'hide', 'hide', 'hide', 'hide', 'hide', 'hide', 'hide' ), array_map( function ( $c ) { return $c['result']; }, $decision['checks'] ) );
+        $this->assertSame( array( 'hide', 'hide', 'hide', 'hide', 'pass', 'hide', 'hide', 'hide' ), array_map( function ( $c ) { return $c['result']; }, $decision['checks'] ) );
     }
 
     public function testDisabledShowsEverything()
@@ -322,7 +322,7 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
         {
             $hidden[$rule['rule']] = $rule['hidden'];
         }
-        $this->assertSame( array( 'exclude-package' => 0, 'default-installed' => 1, 'exclude-pattern' => 1, 'exclude-type' => 0, 'type' => 1,
+        $this->assertSame( array( 'exclude-package' => 0, 'default-installed' => 1, 'exclude-pattern' => 1, 'exclude-type' => 0, 'platform-bundle' => 0, 'type' => 1,
                                   'status' => 1, 'approval' => 1 ), $hidden );
         $this->assertSame( 6, $report['total'] );
         $this->assertSame( 1, $report['shown'] );
@@ -480,5 +480,33 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
         );
         usort( $apps, array( 'expAppStoreCatalog', 'compareListed' ) );
         $this->assertSame( array( 'v/s2', 'v/s1', 'v/a', 'v/x' ), array_map( function ( $a ) { return $a['name']; }, $apps ) );
+    }
+
+    public function testPlatformBundlesAreNotOffered()
+    {
+        $ini = (string)file_get_contents( dirname( __DIR__, 2 ) . '/settings/appstore.ini.append.php' );
+        preg_match_all( '/^PlatformBundlePatterns\[\]=(.+)$/m', $ini, $patterns );
+        preg_match_all( '/^PlatformBundleTypes\[\]=(.+)$/m', $ini, $types );
+        $this->assertStringContainsString( "\nShowPlatformBundles=disabled\n", $ini );
+        $this->rules( array( 'RequireApproval' => 'disabled', 'PlatformBundleTypes' => $types[1], 'PlatformBundlePatterns' => $patterns[1] ) );
+        foreach ( array( array( 'se7enxweb/exponential-platform-legacy-bridge', 'exponential-extension' ), array( 'se7enxweb/nexus-site-bundle', 'exponential-extension' ),
+                         array( 'v/anything', 'symfony-bundle' ), array( 'v/a', 'ibexa-bundle' ), array( 'ezsystems/ezplatform-admin-ui', 'exponential-extension' ),
+                         array( 'ibexa/core', 'exponential-extension' ), array( 'netgen/layouts-bundle', 'exponential-extension' ),
+                         array( 'v/ezfoo-bundle', 'exponential-extension' ), array( 'v/ezplatform-thing', 'exponential-extension' ),
+                         array( 'v/ibexa-thing', 'exponential-extension' ) ) as $case )
+        {
+            $decision = expAppStoreDisplayRules::decide( self::app( $case[0], $case[1], 'supported' ) );
+            $this->assertSame( 'platform-bundle', $decision['rule'], $case[0] );
+            $this->assertStringContainsString( 'not offered at this time', $decision['reason'] );
+        }
+        // the allow list's packages are not bundles
+        preg_match_all( '/^ApprovedPackages\[\]=(.+)$/m', $ini, $approved );
+        foreach ( $approved[1] as $name )
+        {
+            $this->assertSame( 'shown', self::rule( self::app( $name, 'exponential-extension', 'supported' ) ), $name );
+        }
+        // the switch for later
+        $this->rules( array( 'RequireApproval' => 'disabled', 'ShowPlatformBundles' => 'enabled', 'PlatformBundlePatterns' => $patterns[1] ) );
+        $this->assertSame( 'shown', self::rule( self::app( 'netgen/layouts-bundle', 'exponential-extension', 'supported' ) ) );
     }
 }

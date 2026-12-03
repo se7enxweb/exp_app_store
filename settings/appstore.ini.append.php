@@ -419,6 +419,25 @@ ComponentPatterns[]
 ComponentPatterns[]=zetacomponents/*
 ComponentPatterns[]=se7enxweb/ezc*
 ComponentPatterns[]=se7enxweb/expcomponents*
+# eZ Platform, Ibexa and Exponential Platform bundles (Symfony bundles for exponential-platform, legacy, nexus, plain):
+# not offered in the App Store at this time (owner, 2026-12-03). The rule "platform-bundle" hides every package of a
+# PlatformBundleTypes[] type or whose vendor/name matches PlatformBundlePatterns[] (glob or regular expression).
+# enabled: let them through to the type, status and approval gates (later).
+ShowPlatformBundles=disabled
+PlatformBundleTypes[]
+PlatformBundleTypes[]=symfony-bundle
+PlatformBundleTypes[]=ezplatform-bundle
+PlatformBundleTypes[]=ibexa-bundle
+PlatformBundlePatterns[]
+PlatformBundlePatterns[]=se7enxweb/exponential-platform*
+PlatformBundlePatterns[]=*/*-bundle
+PlatformBundlePatterns[]=ezsystems/*
+PlatformBundlePatterns[]=ibexa/*
+PlatformBundlePatterns[]=*/ez*-bundle
+PlatformBundlePatterns[]=*/ezplatform*
+PlatformBundlePatterns[]=*/ibexa*
+PlatformBundlePatterns[]=netgen/*-bundle
+
 # Mass exclusions. ExcludePatterns[]: a glob (* ? [..]) or a regular expression between two equal delimiters
 # (/../, #..#, ~..~), matched on vendor/name. ExcludeTypes[]: Composer types. ExcludePackages[]: exact names.
 # Examples:

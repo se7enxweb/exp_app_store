@@ -43,7 +43,7 @@ class expAppStoreDisplayRules
     const STATUSES = array( 'supported' => 'Supported', 'approved' => 'Approved', 'community' => 'Community Project', 'deprecated' => 'Deprecated' );
 
     /** The rules in the order they are checked */
-    const RULES = array( 'exclude-package', 'default-installed', 'exclude-pattern', 'exclude-type', 'type', 'status', 'approval' );
+    const RULES = array( 'exclude-package', 'default-installed', 'exclude-pattern', 'exclude-type', 'platform-bundle', 'type', 'status', 'approval' );
 
     /** @var string|null the installation root whose composer.json and composer.lock are read (the tests set it) */
     public static $root = null;
@@ -464,6 +464,22 @@ class expAppStoreDisplayRules
         $excludedType = $type !== '' && in_array( $type, self::names( 'ExcludeTypes' ), true );
         $check( 'exclude-type', $excludedType ? 'hide' : 'pass', $excludedType ? 'Its type ' . $type . ' is in ExcludeTypes[]' : 'Its type is not in ExcludeTypes[]' );
 
+        // eZ Platform, Ibexa and Exponential Platform bundles (Symfony bundles of exponential-platform, legacy, nexus,
+        // plain): not offered in the
+        // App Store at this time (owner, 2026-12-03); ShowPlatformBundles=enabled lets them through to the gates below
+        if ( self::flag( 'ShowPlatformBundles', 'disabled' ) )
+        {
+            $check( 'platform-bundle', 'skip', 'ShowPlatformBundles=enabled' );
+        }
+        else
+        {
+            $bundleType = $type !== '' && in_array( $type, self::names( 'PlatformBundleTypes' ), true );
+            $bundleName = self::matchPattern( $name, self::patterns( 'PlatformBundlePatterns' ) );
+            $check( 'platform-bundle', $bundleType || $bundleName !== '' ? 'hide' : 'pass', $bundleType || $bundleName !== ''
+                ? 'eZ Platform and Exponential Platform bundles: not offered at this time (' . ( $bundleType ? 'type ' . $type : $bundleName ) . ')'
+                : 'Not a platform bundle' );
+        }
+
         $allowed = self::allowedTypes();
         $check( 'type', in_array( $type, $allowed, true ) ? 'pass' : 'hide',
                 in_array( $type, $allowed, true ) ? 'Type ' . $type
@@ -591,6 +607,10 @@ class expAppStoreDisplayRules
                        . '; ExclusionMode=' . self::exclusionMode() . '; ComponentPatterns: ' . $list( self::patterns( 'ComponentPatterns' ) ) ),
             array( 'rule' => 'exclude-pattern', 'label' => 'Excluded patterns', 'setting' => 'ExcludePatterns[]', 'value' => $list( self::patterns( 'ExcludePatterns' ) ) ),
             array( 'rule' => 'exclude-type', 'label' => 'Excluded types', 'setting' => 'ExcludeTypes[]', 'value' => $list( self::names( 'ExcludeTypes' ) ) ),
+            array( 'rule' => 'platform-bundle', 'label' => 'Platform bundles (eZ Platform and Exponential Platform): not offered at this time',
+                   'setting' => 'ShowPlatformBundles, PlatformBundleTypes[], PlatformBundlePatterns[]',
+                   'value' => self::flag( 'ShowPlatformBundles', 'disabled' ) ? 'ShowPlatformBundles=enabled: offered'
+                       : 'types ' . $list( self::names( 'PlatformBundleTypes' ) ) . '; names ' . $list( self::patterns( 'PlatformBundlePatterns' ) ) ),
             array( 'rule' => 'type', 'label' => 'Type gate', 'setting' => 'AllowLegacyType', 'value' => implode( ', ', self::allowedTypes() ) ),
             array( 'rule' => 'status', 'label' => 'Status gate', 'setting' => 'AllowedStatuses[], ShowCommunity, PackageStatus[], ApprovedImpliesStatus',
                    'value' => implode( ', ', self::allowedStatuses() ) ),
@@ -612,7 +632,7 @@ class expAppStoreDisplayRules
     {
         $values = array();
         foreach ( array( 'Enabled', 'RequireApproval', 'ApprovedPackages', 'AllowLegacyType', 'AllowedStatuses', 'PackageStatus', 'ReplacedBy',
-                         'ApprovedImpliesStatus', 'ShowCommunity', 'DefaultInstalledPackages', 'HideKernelRequirements', 'KernelPackages', 'ExclusionMode',
+                         'ApprovedImpliesStatus', 'ShowCommunity', 'ShowPlatformBundles', 'PlatformBundleTypes', 'PlatformBundlePatterns', 'DefaultInstalledPackages', 'HideKernelRequirements', 'KernelPackages', 'ExclusionMode',
                          'ComponentPatterns', 'ExcludePatterns', 'ExcludeTypes', 'ExcludePackages' ) as $name )
         {
             $values[$name] = self::setting( $name, null );

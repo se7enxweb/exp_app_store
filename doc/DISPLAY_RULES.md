@@ -82,16 +82,17 @@ The first rule that hides an app is the reason given for it.
 | 2 | default-installed | `DefaultInstalledPackages[]`, `HideKernelRequirements`, `KernelPackages[]`, `ExclusionMode`, `ComponentPatterns[]` | packages every installation already has |
 | 3 | exclude-pattern | `ExcludePatterns[]` | names that match a glob or a regular expression |
 | 4 | exclude-type | `ExcludeTypes[]` | these Composer types |
-| 5 | type | `AllowLegacyType` | every type except `exponential-extension` (and `ezpublish-legacy-extension` when `AllowLegacyType=enabled`) |
-| 6 | status | `AllowedStatuses[]`, `PackageStatus[]`, `ReplacedBy[]`, `ApprovedImpliesStatus` | a status other than Supported or Approved, or no status at all. Deprecated always |
-| 7 | approval | `RequireApproval`, `ApprovedPackages[]` | with `RequireApproval=enabled`, everything not on the allow list |
+| 5 | platform-bundle | `ShowPlatformBundles`, `PlatformBundleTypes[]`, `PlatformBundlePatterns[]` | eZ Platform, Ibexa and Exponential Platform bundles (types symfony-bundle, ezplatform-bundle, ibexa-bundle; names such as se7enxweb/exponential-platform*, */*-bundle, ezsystems/*, ibexa/*, netgen/*-bundle): not offered at this time |
+| 6 | type | `AllowLegacyType` | every type except `exponential-extension` (and `ezpublish-legacy-extension` when `AllowLegacyType=enabled`) |
+| 7 | status | `AllowedStatuses[]`, `PackageStatus[]`, `ReplacedBy[]`, `ApprovedImpliesStatus` | a status other than Supported or Approved, or no status at all. Deprecated always |
+| 8 | approval | `RequireApproval`, `ApprovedPackages[]` | with `RequireApproval=enabled`, everything not on the allow list |
 
 `Enabled=disabled` switches every rule off. The store then shows every app of its sources, as it did before 1.1.1.
 
 ### The allow list
 
 `RequireApproval=enabled` is the default. Only the packages on `ApprovedPackages[]` are shown. The list is reviewed by
-the owner. A package on the list still has to pass rules 1 to 6: being approved does not show a library, a
+the owner. A package on the list still has to pass rules 1 to 7: being approved does not show a library, a
 deprecated package, or a package that every site already has.
 
 ### Packages installed by default
@@ -231,6 +232,8 @@ All of them are in `appstore.ini [DisplayRules]`. The shipped file explains each
 | `ExcludePatterns[]` | - | glob or regular expression |
 | `ExcludeTypes[]` | - | Composer types |
 | `ExcludePackages[]` | - | exact names |
+| `ShowPlatformBundles` | disabled | offer eZ Platform, Ibexa and Exponential Platform bundles (later) |
+| `PlatformBundleTypes[]`, `PlatformBundlePatterns[]` | symfony-bundle, ezplatform-bundle, ibexa-bundle; eight name patterns | what counts as a platform bundle |
 
 To change a setting for one store site only, override it in that siteaccess's `appstore.ini.append.php`. Then clear the INI and
 template caches.
