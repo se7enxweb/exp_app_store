@@ -80,6 +80,8 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
             $this->assertStringContainsString( "\n" . $line . "\n", $ini, $line );
         }
         $this->assertGreaterThan( 40, substr_count( $ini, "\nDefaultInstalledPackages[]=se7enxweb/" ) );
+        // the file is a PHP comment: an asterisk and a slash in a setting would end it
+        $this->assertSame( 1, substr_count( $ini, '*' . '/' ) );
     }
 
     public function testAnApprovedSupportedExtensionIsShown()

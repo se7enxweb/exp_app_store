@@ -430,12 +430,12 @@ PlatformBundleTypes[]=ezplatform-bundle
 PlatformBundleTypes[]=ibexa-bundle
 PlatformBundlePatterns[]
 PlatformBundlePatterns[]=se7enxweb/exponential-platform*
-PlatformBundlePatterns[]=*/*-bundle
+PlatformBundlePatterns[]=~^[a-z0-9_.-]+/.*-bundle$~
 PlatformBundlePatterns[]=ezsystems/*
 PlatformBundlePatterns[]=ibexa/*
-PlatformBundlePatterns[]=*/ez*-bundle
-PlatformBundlePatterns[]=*/ezplatform*
-PlatformBundlePatterns[]=*/ibexa*
+PlatformBundlePatterns[]=~^[a-z0-9_.-]+/ez.*-bundle$~
+PlatformBundlePatterns[]=~^[a-z0-9_.-]+/ezplatform~
+PlatformBundlePatterns[]=~^[a-z0-9_.-]+/ibexa~
 PlatformBundlePatterns[]=netgen/*-bundle
 
 # Mass exclusions. ExcludePatterns[]: a glob (* ? [..]) or a regular expression between two equal delimiters
