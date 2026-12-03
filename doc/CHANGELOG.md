@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2 (2026-12-03)
+
+- Fixed: Discover's subtitle printed template code (an edit of 1.1.1 had put the empty-state block into it), and the app
+  page's "Not in any source" notice was cut in two. A new test (TemplateSyntaxTest) checks every App Store template:
+  each block closed, no line starting with an operator, no template code in a translated string.
+
 ## 1.1.1 (2026-12-03)
 
 - Added: display rules (appstore.ini [DisplayRules], doc/DISPLAY_RULES.md in English and German): every list of apps
