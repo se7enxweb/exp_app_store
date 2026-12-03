@@ -67,6 +67,7 @@
             {foreach $as_app.license as $as_license}<span class="a4-tag">{$as_license|wash}</span>{/foreach}
             {include uri='design:appstore/parts/state.tpl' app=$as_app}
             {include uri='design:appstore/parts/status.tpl' app=$as_app}
+            <span class="a4-tag">{'Exponential 6'|i18n( 'extension/exp_app_store' )}</span>
             {if $as_app.abandoned}<span class="a4-badge is-bad">{'Abandoned'|i18n( 'extension/exp_app_store' )}</span>{/if}
         </p>
     </div>

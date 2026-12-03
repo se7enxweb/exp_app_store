@@ -356,6 +356,8 @@ switch ( $page )
             foreach ( $data['apps'] as $index => $app )
             {
                 $data['apps'][$index]['state_rank'] = $app['has_update'] ? 0 : ( $app['installed'] !== '' ? 1 : 2 );
+                // the store's own order (Supported before Approved, then downloads), the default of the page
+                $data['apps'][$index]['listed_order'] = $index;
             }
             $data['category'] = $category;
             $data['label'] = $labels[$category];
@@ -366,8 +368,9 @@ switch ( $page )
                     'downloads' => array( 'field' => 'downloads', 'type' => 'number' ),
                     'stars'     => array( 'field' => 'favers', 'type' => 'number' ),
                     'here'      => array( 'field' => 'state_rank', 'type' => 'number' ),
+                    'listed'    => array( 'field' => 'listed_order', 'type' => 'number' ),
                 ),
-                'default' => 'downloads', 'order' => 'desc', 'rows' => 'apps', 'paged' => true,
+                'default' => 'listed', 'order' => 'asc', 'rows' => 'apps', 'paged' => true,
                 'base' => 'appstore/view/categories/(category)/' . $category . $viewParam,
             );
         }

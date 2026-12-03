@@ -33,6 +33,9 @@
   Discover, Search and Categories stay fast with an allow list of some 250 packages.
 - Updated: a deprecated package is shown nowhere, not even in Library and Updates; every other installed package stays
   there, approved or not.
+- Added: every app card and app page shows its official status (Supported, Approved) with the shared badge, and the
+  compatibility "Exponential 6"; Supported apps come before Approved ones in Discover, a category and the search, and
+  fill the featured row after the [Featured] Apps[].
 - Added: the Develop page says how a package gets listed: a request on a store site (market/listing), a review, then
   the owner's approval.
 - Updated: exp_app_store states its own status (Supported) in composer.json, ezinfo.php and extension.xml.

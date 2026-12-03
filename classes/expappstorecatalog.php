@@ -69,7 +69,7 @@ class expAppStoreCatalog
         $catalogue = self::visible();
         $stale = expAppStoreHttp::$stale;
         $apps = array_values( array_filter( $catalogue, function ( $app ) { return !$app['abandoned']; } ) );
-        usort( $apps, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
+        usort( $apps, array( __CLASS__, "compareListed" ) );
 
         $featured = array();
         foreach ( (array)expAppStore::setting( 'Featured', 'Apps', array() ) as $name )
@@ -77,6 +77,22 @@ class expAppStoreCatalog
             if ( isset( $catalogue[$name] ) )
             {
                 $featured[] = $catalogue[$name];
+            }
+        }
+        // the featured row is filled with the Supported apps (most downloaded first), up to one row
+        if ( expAppStoreDisplayRules::enabled() )
+        {
+            $named = array_map( function ( $app ) { return $app['name']; }, $featured );
+            foreach ( $apps as $app )
+            {
+                if ( count( $featured ) >= $perRow )
+                {
+                    break;
+                }
+                if ( isset( $app['status'] ) && $app['status'] === 'supported' && !in_array( $app['name'], $named, true ) )
+                {
+                    $featured[] = $app;
+                }
             }
         }
         $rows = array();
@@ -136,7 +152,7 @@ class expAppStoreCatalog
     public static function category( $id, $page = 1, $perPage = 24 )
     {
         $apps = array_values( array_filter( self::visible(), function ( $app ) use ( $id ) { return !$app['abandoned'] && $app['category'] === $id; } ) );
-        usort( $apps, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
+        usort( $apps, array( __CLASS__, "compareListed" ) );
         $page = max( 1, (int)$page );
         return array( 'apps' => self::markAll( array_slice( $apps, ( $page - 1 ) * $perPage, $perPage ) ), 'total' => count( $apps ),
                       'page' => $page, 'pages' => max( 1, (int)ceil( count( $apps ) / $perPage ) ) );
@@ -193,6 +209,17 @@ class expAppStoreCatalog
             self::$visible = expAppStoreDisplayRules::filter( $apps );
         }
         return self::$visible;
+    }
+
+    /**
+     * The order of the store's lists: Supported apps before Approved ones before the rest, then the most downloaded.
+     */
+    public static function compareListed( array $a, array $b )
+    {
+        $rank = array( 'supported' => 0, 'approved' => 1 );
+        $ra = isset( $a['status'], $rank[$a['status']] ) ? $rank[$a['status']] : 2;
+        $rb = isset( $b['status'], $rank[$b['status']] ) ? $rank[$b['status']] : 2;
+        return $ra !== $rb ? $ra - $rb : (int)$b['downloads'] - (int)$a['downloads'];
     }
 
     /** The keys of an app summary (expAppStoreSource::summary()), what an extra entry keeps */
@@ -281,7 +308,7 @@ class expAppStoreCatalog
             }
             return true;
         } ) );
-        usort( $hits, function ( $a, $b ) { return $b['downloads'] - $a['downloads']; } );
+        usort( $hits, array( __CLASS__, "compareListed" ) );
         $page = max( 1, (int)$page );
         $perPage = max( 1, (int)$perPage );
         return array( 'results' => array_slice( $hits, ( $page - 1 ) * $perPage, $perPage ), 'total' => count( $hits ), 'page' => $page,

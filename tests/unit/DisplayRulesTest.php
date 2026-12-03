@@ -469,4 +469,16 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
         $this->rules( array( 'RequireApproval' => 'disabled', 'ApprovedPackages' => array( 'se7enxweb/expmcp' ) ) );
         $this->assertSame( array(), expAppStoreCatalog::approvedExtras( array() ) );
     }
+
+    public function testSupportedAppsComeFirst()
+    {
+        $apps = array(
+            array( 'name' => 'v/a', 'status' => 'approved', 'downloads' => 900 ),
+            array( 'name' => 'v/s1', 'status' => 'supported', 'downloads' => 10 ),
+            array( 'name' => 'v/x', 'status' => '', 'downloads' => 5000 ),
+            array( 'name' => 'v/s2', 'status' => 'supported', 'downloads' => 300 ),
+        );
+        usort( $apps, array( 'expAppStoreCatalog', 'compareListed' ) );
+        $this->assertSame( array( 'v/s2', 'v/s1', 'v/a', 'v/x' ), array_map( function ( $a ) { return $a['name']; }, $apps ) );
+    }
 }

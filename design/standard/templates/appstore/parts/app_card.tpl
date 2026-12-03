@@ -1,5 +1,5 @@
 {* One app as a card (Discover's shelves, a category, the search results): icon, title, vendor, the description,
-   downloads and what this site has of it; the card is the link to the app's page. With actions (a category, the
+   downloads, what this site has of it, the official status and the compatibility (Exponential 6); the card is the link to the app's page. With actions (a category, the
    search results) the card also has the list's buttons below it: Open, Install, Update, Remove and its source
    (parts/app_actions.tpl), outside the link. Parameters: app, actions (optional), back (with actions). *}
 {def $as_parts = $app.name|explode( '/' )
@@ -15,6 +15,7 @@
             <span class="a4-muted" title="{'Downloads'|i18n( 'extension/exp_app_store' )}"><span class="a4-icon a4-bi-download" aria-hidden="true"></span> <span>{$app.downloads_text|wash}</span></span>
             {include uri='design:appstore/parts/state.tpl' app=$app}
         </span>
+        <span class="a4-appstore-card-foot">{include uri='design:appstore/parts/status.tpl' app=$app} <span class="a4-tag">{'Exponential 6'|i18n( 'extension/exp_app_store' )}</span></span>
     </a>
     {if $as_actions}{include uri='design:appstore/parts/app_actions.tpl' app=$app back=$back}</div>{/if}
 </li>
