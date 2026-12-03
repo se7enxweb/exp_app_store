@@ -279,6 +279,28 @@ class expAppStoreCatalog
     }
 
     /**
+     * The detail of an approved app that no source can give (a paid app a store sells, delivered from a registry with a
+     * license key): its catalogue entry (approvedExtras()) with every key an app page reads, empty where nothing is
+     * known. null when the app is not such an entry.
+     */
+    public static function extraDetail( $name )
+    {
+        $extras = self::approvedExtras( expAppStoreSources::catalogue() );
+        if ( !isset( $extras[$name] ) )
+        {
+            return null;
+        }
+        $app = $extras[$name] + array( 'name' => $name, 'title' => expAppStore::title( $name ), 'description' => '', 'type' => '',
+                                       'repository' => '', 'url' => '', 'downloads' => 0, 'monthly' => 0, 'favers' => 0, 'abandoned' => false,
+                                       'source' => '', 'source_name' => '', 'keywords' => array(), 'category' => '', 'tint' => 1,
+                                       'latest' => '', 'latest_time' => 0, 'downloads_text' => '0', 'status' => '', 'replaced_by' => '' );
+        return $app + array( 'daily' => 0, 'stars' => 0, 'forks' => 0, 'open_issues' => 0, 'dependents' => 0, 'created' => 0,
+                             'homepage' => $app['url'], 'license' => array(), 'authors' => array(), 'support' => array(), 'php' => '',
+                             'requires' => array(), 'installer_name' => '', 'versions' => array(), 'stable_versions' => array(),
+                             'stale' => false, 'from_store' => true );
+    }
+
+    /**
      * Whether an app may be shown on the store's lists and its page; an app this site has installed is always
      * reachable from Library and Updates.
      */

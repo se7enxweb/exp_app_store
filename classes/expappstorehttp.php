@@ -30,6 +30,9 @@ class expAppStoreHttp
     /** @var callable|null a replacement for the network, for the tests: function( $url, $headers ) => string|false */
     public static $transport = null;
 
+    /** @var int the HTTP status of the last answer (0: no answer, or the test transport) */
+    public static $status = 0;
+
     /** @var array cache key => decoded answer, for this request (a page asks for the same answer many times) */
     protected static $memo = array();
 
@@ -44,6 +47,7 @@ class expAppStoreHttp
     {
         self::$error = null;
         self::$stale = false;
+        self::$status = 0;
         $key = self::key( $url );
 
         if ( expAppStore::mode() === 'static' )
@@ -95,6 +99,14 @@ class expAppStoreHttp
             expAppStore::writeJson( $file, array( 'url' => $url, 'time' => time(), 'data' => $data ) );
             return self::$memo[$key] = $data;
         }
+        // a source that says the address does not exist or is not for us (a private package without a key: 401 or 403;
+        // a package it does not have: 404, 410) is asked again only after the TTL: an app page of such a package
+        // waited for those requests on every view
+        if ( $body === false && in_array( self::$status, array( 401, 403, 404, 410 ), true ) )
+        {
+            expAppStore::writeJson( $file, array( 'url' => $url, 'time' => time(), 'data' => null, 'status' => self::$status ) );
+            return self::$memo[$key] = null;
+        }
         if ( $cached !== null && isset( $cached['data'] ) )
         {
             self::$stale = true;
@@ -128,6 +140,13 @@ class expAppStoreHttp
         if ( self::$transport !== null )
         {
             $body = call_user_func( self::$transport, $url, $headers );
+            // a test transport answers a status code (an int) for an answer that is not 2xx
+            if ( is_int( $body ) )
+            {
+                self::$status = $body;
+                self::$error = 'HTTP ' . $body . ' from ' . $url;
+                return false;
+            }
             if ( $body === false )
             {
                 self::$error = 'No answer from ' . $url;
@@ -164,6 +183,7 @@ class expAppStoreHttp
         ) );
         $ok = curl_exec( $curl );
         $status = (int)curl_getinfo( $curl, CURLINFO_RESPONSE_CODE );
+        self::$status = $status;
         $error = curl_error( $curl );
         if ( PHP_VERSION_ID < 80000 )
         {

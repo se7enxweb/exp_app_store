@@ -123,7 +123,18 @@ switch ( $page )
         {
             return $Module->handleError( eZError::KERNEL_NOT_AVAILABLE, 'kernel' );
         }
-        $app = strpos( $appName, 'extension:' ) === 0 ? null : expAppStoreSources::app( $appName );
+        // an approved app that a store sells but no source lists (a paid app delivered with a license key): its page is
+        // built from the store's answer at once; asking the sources first only waited for their refusals
+        $app = strpos( $appName, 'extension:' ) === 0 ? null : expAppStoreCatalog::extraDetail( $appName );
+        // (a site holding a license key reads the registry with it instead, for the versions it can install)
+        if ( $app && ( strpos( (string)$app['source'], 'market:' ) !== 0 || expAppStoreMarket::license( $appName ) ) )
+        {
+            $app = null;
+        }
+        if ( !$app && strpos( $appName, 'extension:' ) !== 0 )
+        {
+            $app = expAppStoreSources::app( $appName );
+        }
         if ( !$app )
         {
             // no source knows it (local only, or gone from its source): what this site has of it, its runs here,
