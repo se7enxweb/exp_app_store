@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-02)
 
 - Added: buying an app from the admin (policy appstore/buy, appstore.ini [Market] Stores): an app page shows what the
   stores (exp_app_market) sell of it, with price, warranty, support and guarantees, and a Buy button that opens the
@@ -10,6 +10,11 @@
 - Added: licensed Composer installs and updates: the registry of the key joins composer.json's repositories, and the
   key reaches Composer in COMPOSER_AUTH for that run only (never a file, never the run's log). A private app no source
   lists is read from the registry with the site's key, so its page, installs and updates work.
+- Added: a bundle's license key is kept for every package of the bundle: when the store's claim names a bundle, the
+  same key goes into the secret store under each of its packages, so each installs and updates as a licensed app.
+- Added: a buyer guide in English and German (doc/buyer-guide.md, doc/ger-de/buyer-guide.md), linked from the README;
+  the Help control of appstore/buy, appstore/bought and appstore/request opens it in the help center.
+- Fixed: the purchase flow's notices (appstore/bought, appstore/request) show once on the next App Store page.
 
 ## 1.0.2 (2026-12-02)
 
