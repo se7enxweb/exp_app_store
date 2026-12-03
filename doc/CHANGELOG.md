@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1.1 (2026-12-03)
+
+- Added: display rules (appstore.ini [DisplayRules], doc/DISPLAY_RULES.md in English and German): every list of apps
+  the site does not have (Discover, Categories, Downloads, Search, an app's page, Featured, the curated entries) passes
+  through a type gate (exponential-extension; ezpublish-legacy-extension only with AllowLegacyType), a status gate
+  (Supported or Approved; Deprecated never), an owner-reviewed allow list (RequireApproval=enabled, ApprovedPackages[]),
+  the exclusion of the packages every installation has (DefaultInstalledPackages[], and with HideKernelRequirements what
+  the installation requires through the kernel and php-floor; ExclusionMode=separate or combined; a default-installed
+  component package is always hidden) and mass exclusions (ExcludePatterns[] glob or regular expression,
+  ExcludeTypes[], ExcludePackages[]), whatever source an app comes from. With the rules on, a search covers the store's
+  catalogue after the rules, and a hidden app has no page unless the site has it installed.
+- Added: the official status of a package, read from composer.json extra.exponential.status (and replaced-by), ezinfo.php
+  'Official status' ('Replaced by'), extension.xml <status>, or the store's own list (PackageStatus[], ReplacedBy[]).
+  Library and Updates show it, a deprecated app with what replaces it.
+- Added: a read-only Display rules panel on Information: each rule with its settings and how many apps it hides, and the
+  lookup "Why is a package shown or hidden?" (appstore/view/information/(vendor)/<v>/(package)/<p>).
+- Updated: the shipped safe default, pending the owner's approval of the official status list: RequireApproval=enabled with
+  the draft's small fixed list of ten on the allow list (sevenx_payment_stripe, sevenx_paypal, ezauthorize,
+  sevenx_valkey_cache, sevenx_valkey, ticketsystem, ezpm, adminaid, bcurlaliaswithdash, cjw-bootstrap5) and their labels
+  in PackageStatus[].
+- Updated: exp_app_store states its own status (Supported) in composer.json, ezinfo.php and extension.xml.
+
 ## 1.1.0 (2026-12-02)
 
 - Added: buying an app from the admin (policy appstore/buy, appstore.ini [Market] Stores): an app page shows what the
