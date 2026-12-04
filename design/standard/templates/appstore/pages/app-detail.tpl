@@ -45,13 +45,16 @@
 {def $as_app = $data.app
      $as_row = $data.row
      $as_parts = $as_app.name|explode( '/' )
-     $as_self = concat( '/appstore/view/app-detail/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )}
+     $as_self = concat( '/appstore/view/app-detail/(vendor)/', $as_parts[0], '/(package)/', $as_parts[1] )
+     $as_sub = first_set( $as_app.subcategory, '' )}
 <nav class="a4-crumbs" aria-label="{'Where you are'|i18n( 'extension/exp_app_store' )}">
     <a href={'appstore/view/discover'|ezurl}>{'Discover'|i18n( 'extension/exp_app_store' )}</a>
     <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span>
     <a href={concat( 'appstore/view/categories/(category)/', $as_app.category )|ezurl}>{$data.categories[$as_app.category]|wash}</a>
     <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span>
-    <span aria-current="page">{$as_app.title|wash}</span>
+    {if $as_sub}<a href={concat( 'appstore/view/categories/(category)/', $as_app.category, '/(sub)/', $as_sub )|ezurl}>{$data.subcategories[$as_sub]|wash}</a>
+    <span class="a4-icon a4-bi-chevron-right is-small" aria-hidden="true"></span>
+    {/if}<span aria-current="page">{$as_app.title|wash}</span>
 </nav>
 
 <header class="a4-appstore-apphead">
@@ -61,7 +64,7 @@
         <p class="a4-appstore-apphead-name"><code class="a4-appstore-mono">{$as_app.name|wash}</code>
             {if $as_app.url}<a href="{$as_app.url|wash}" target="_blank" rel="noopener noreferrer">{$as_app.source_name|wash}</a>{/if}</p>
         <p class="a4-badges">
-            <span class="a4-tag">{$data.categories[$as_app.category]|wash}</span>
+            <span class="a4-tag">{$data.categories[$as_app.category]|wash}{if $as_sub}: {$data.subcategories[$as_sub]|wash}{/if}</span>
             {if $as_app.type}<span class="a4-tag">{$as_app.type|wash}</span>{/if}
             {foreach $as_app.license as $as_license}<span class="a4-tag">{$as_license|wash}</span>{/foreach}
             {include uri='design:appstore/parts/state.tpl' app=$as_app}
@@ -209,5 +212,5 @@
     {/if}
 </aside>
 </div>
-{undef $as_app $as_row $as_parts $as_self}
+{undef $as_app $as_row $as_parts $as_self $as_sub}
 {/if}

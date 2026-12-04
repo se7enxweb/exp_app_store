@@ -68,6 +68,31 @@ class HelpersTest extends PHPUnit\Framework\TestCase
         $this->assertSame( 'security', expAppStore::category( 'acme/x', '', array( 'captcha' ), 'library' ) );
     }
 
+    public function testPlacementByNameWinsOverKeywords()
+    {
+        expAppStore::$settings = expAppStoreTestSettings( array( 'Categories' => array(
+            'SubcategoryList' => array( 'login' => 'Login and accounts', 'tools' => 'Admin tools', 'lost' => 'Lost' ),
+            'SubcategoryOf' => array( 'login' => 'security', 'tools' => 'operations', 'lost' => 'nowhere' ),
+            'Packages' => array( 'acme/gate' => 'login', 'acme/whole' => 'operations', 'acme/lost' => 'lost', 'acme/typo' => 'nothing' ),
+        ) ) );
+        // a subcategory names its category; the keywords (git) do not count for a placed app
+        $this->assertSame( 'security', expAppStore::category( 'acme/gate', 'git for everyone', array(), 'exponential-extension' ) );
+        $this->assertSame( array( 'security', 'login' ), expAppStore::placement( 'ACME/Gate' ) );
+        $this->assertSame( 'login', expAppStore::subcategory( 'acme/gate' ) );
+        // a category id places the app without a subcategory
+        $this->assertSame( array( 'operations', '' ), expAppStore::placement( 'acme/whole' ) );
+        // a subcategory of an unknown category, or an unknown id: the keywords decide as before
+        $this->assertSame( array( '', '' ), expAppStore::placement( 'acme/lost' ) );
+        $this->assertSame( 'operations', expAppStore::category( 'acme/typo', 'git tools', array(), 'exponential-extension' ) );
+        $this->assertSame( '', expAppStore::subcategory( 'acme/other' ) );
+        $this->assertSame( array( 'login' => 'Login and accounts' ), expAppStore::subcategories( 'security' ) );
+        $this->assertCount( 3, expAppStore::subcategories() );
+        // the catalogue's cache key moves with the placement
+        $before = serialize( expAppStore::categoryConfiguration() );
+        expAppStore::$settings['Categories']['Packages']['acme/new'] = 'tools';
+        $this->assertNotSame( $before, serialize( expAppStore::categoryConfiguration() ) );
+    }
+
     public function testBothExtensionTypeNamesAreOneType()
     {
         $this->assertTrue( expAppStore::isExtensionType( 'exponential-extension' ) );

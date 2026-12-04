@@ -269,6 +269,12 @@ class expAppStore
      */
     public static function category( $name, $description, array $keywords, $type )
     {
+        // an app the store places by name ([Categories] Packages[]) goes there, whatever its words say
+        $placed = self::placement( $name );
+        if ( $placed[0] !== '' )
+        {
+            return $placed[0];
+        }
         // a word in the package name counts most, then the package's keywords, then the description
         $parts = array( 3 => strtolower( $name ), 2 => strtolower( implode( ' ', $keywords ) ), 1 => strtolower( $description ) );
         $best = '';
@@ -334,5 +340,69 @@ class expAppStore
     public static function categories()
     {
         return (array)self::setting( 'Categories', 'List', array() );
+    }
+
+    /**
+     * Where [Categories] Packages[<vendor/name>] places an app: array( category id, subcategory id ). The value is a
+     * subcategory id (SubcategoryOf[] names its category) or a category id of List[]; array( '', '' ) when the app is
+     * not placed by name (or its value names neither), so the keywords decide.
+     *
+     * @return string[]
+     */
+    public static function placement( $name )
+    {
+        $packages = (array)self::setting( 'Categories', 'Packages', array() );
+        $key = strtolower( (string)$name );
+        if ( !isset( $packages[$key] ) )
+        {
+            return array( '', '' );
+        }
+        $value = (string)$packages[$key];
+        $parents = (array)self::setting( 'Categories', 'SubcategoryOf', array() );
+        $list = self::categories();
+        if ( isset( $parents[$value] ) && isset( $list[(string)$parents[$value]] ) )
+        {
+            return array( (string)$parents[$value], $value );
+        }
+        if ( isset( $list[$value] ) )
+        {
+            return array( $value, '' );
+        }
+        return array( '', '' );
+    }
+
+    /** The subcategory id of an app ([Categories] Packages[]), '' when it has none. */
+    public static function subcategory( $name )
+    {
+        $placed = self::placement( $name );
+        return $placed[1];
+    }
+
+    /**
+     * id => label of the subcategories of one category ([Categories] SubcategoryList[] whose SubcategoryOf[] is
+     * $category), in the order of SubcategoryList[]; every subcategory of every category when $category is null.
+     *
+     * @return string[]
+     */
+    public static function subcategories( $category = null )
+    {
+        $parents = (array)self::setting( 'Categories', 'SubcategoryOf', array() );
+        $list = array();
+        foreach ( (array)self::setting( 'Categories', 'SubcategoryList', array() ) as $id => $label )
+        {
+            if ( $category === null || ( isset( $parents[$id] ) && (string)$parents[$id] === (string)$category ) )
+            {
+                $list[(string)$id] = (string)$label;
+            }
+        }
+        return $list;
+    }
+
+    /** What the category of every app depends on, for the keys of cached catalogues. */
+    public static function categoryConfiguration()
+    {
+        return array( self::categories(), (array)self::setting( 'Categories', 'Packages', array() ),
+                      (array)self::setting( 'Categories', 'SubcategoryOf', array() ),
+                      (array)self::setting( 'Categories', 'Keywords', array() ) );
     }
 }

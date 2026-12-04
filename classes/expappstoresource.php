@@ -135,6 +135,7 @@ abstract class expAppStoreSource
             'source_name' => $this->name(),
             'keywords'    => $keywords,
             'category'    => expAppStore::category( $name, $description, $keywords, $type ),
+            'subcategory' => expAppStore::subcategory( $name ),
             'tint'        => expAppStore::tint( $name ),
             'latest'      => isset( $data['latest'] ) ? (string)$data['latest'] : '',
             'latest_time' => isset( $data['latest_time'] ) ? (int)$data['latest_time'] : 0,

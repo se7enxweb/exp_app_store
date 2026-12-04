@@ -121,6 +121,7 @@ class expAppStoreMarket
             'source_name' => parse_url( (string)$offer['store_url'], PHP_URL_HOST ) ?: (string)$offer['store'],
             'keywords'    => array(),
             'category'    => expAppStore::category( $name, $description, array(), $type ),
+            'subcategory' => expAppStore::subcategory( $name ),
             'tint'        => expAppStore::tint( $name ),
             'latest'      => '',
             'latest_time' => 0,
@@ -307,12 +308,22 @@ class expAppStoreMarket
         expAppStore::writeJson( expAppStore::runDir() . '/licenses.json', $data );
     }
 
-    /** A GET of a store's JSON, kept [Cache] TTL[market] seconds, a "not sold here" too. */
-    protected static function cachedGet( $url )
+    /**
+     * A GET of a store's JSON, kept [Cache] TTL[market] seconds, a "not sold here" too. A page request never waits for
+     * a store when an answer is kept, however old ([Cache] RequestFetch, as for the sources): the refresh timer, which
+     * asks the stores for every app the store lists, renews it. $refresh asks the store whatever is kept.
+     */
+    protected static function cachedGet( $url, $refresh = false )
     {
         $file = expAppStore::cacheDir() . '/market/' . sha1( $url ) . '.json';
         $cached = expAppStore::readJson( $file );
-        if ( is_array( $cached ) && isset( $cached['time'] ) && time() - (int)$cached['time'] < expAppStore::ttl( 'market' ) )
+        $kept = is_array( $cached ) && isset( $cached['time'] );
+        if ( !$refresh && $kept && time() - (int)$cached['time'] < expAppStore::ttl( 'market' ) )
+        {
+            return $cached['data'];
+        }
+        if ( !$refresh && $kept && self::$transport === null && PHP_SAPI !== 'cli'
+             && (string)expAppStore::setting( 'Cache', 'RequestFetch', 'missing' ) !== 'always' )
         {
             return $cached['data'];
         }

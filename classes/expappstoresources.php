@@ -83,7 +83,7 @@ class expAppStoreSources
                 return self::$catalogue;
             }
             $key = sha1( @filemtime( expAppStore::runDir() . '/refresh.json' ) . '|' . expAppStore::mode() . '|'
-                . serialize( expAppStore::setting( 'Sources', 'SourceList', array() ) ) . '|' . serialize( expAppStore::categories() ) );
+                . serialize( expAppStore::setting( 'Sources', 'SourceList', array() ) ) . '|' . serialize( expAppStore::categoryConfiguration() ) );
             $cached = expAppStore::readJson( expAppStore::runDir() . '/catalogue.json' );
             if ( $cached && isset( $cached['key'], $cached['apps'] ) && $cached['key'] === $key && $cached['apps'] )
             {

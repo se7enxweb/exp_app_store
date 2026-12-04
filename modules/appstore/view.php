@@ -182,6 +182,7 @@ switch ( $page )
             'local_changes' => (string)expAppStore::setting( 'Install', 'LocalChanges', 'refuse' ),
             'github'    => expAppStoreGitHub::slug( $app['repository'] ),
             'categories' => expAppStore::categories(),
+            'subcategories' => expAppStore::subcategories(),
             'blocked'   => expAppStoreRun::blockedReason(),
             // the site's hand-written entry of this package (appstore.ini [Curated]), shown above the sources' data
             'curated'   => expAppStoreCurated::forPackage( $appName ),
@@ -364,6 +365,38 @@ switch ( $page )
         if ( $category !== '' && isset( $labels[$category] ) )
         {
             $data = expAppStoreCatalog::category( $category, 1, 100000 );
+            // the subcategories of the category ([Categories] SubcategoryList[]) that have apps, as tabs; (sub)/<id>
+            // shows one of them
+            $subLabels = expAppStore::subcategories( $category );
+            $subCounts = array();
+            foreach ( $data['apps'] as $app )
+            {
+                $sub = isset( $app['subcategory'] ) ? (string)$app['subcategory'] : '';
+                $subCounts[$sub] = isset( $subCounts[$sub] ) ? $subCounts[$sub] + 1 : 1;
+            }
+            $data['subcategories'] = array();
+            foreach ( $subLabels as $subId => $subLabel )
+            {
+                if ( isset( $subCounts[$subId] ) )
+                {
+                    $data['subcategories'][] = array( 'id' => $subId, 'label' => $subLabel, 'count' => $subCounts[$subId] );
+                }
+            }
+            $subcategory = isset( $Params['Subcategory'] ) ? (string)$Params['Subcategory'] : '';
+            if ( $subcategory !== '' && isset( $subLabels[$subcategory] ) )
+            {
+                $data['apps'] = array_values( array_filter( $data['apps'], function ( $app ) use ( $subcategory ) {
+                    return isset( $app['subcategory'] ) && $app['subcategory'] === $subcategory;
+                } ) );
+                $data['total'] = count( $data['apps'] );
+            }
+            else
+            {
+                $subcategory = '';
+            }
+            $data['subcategory'] = $subcategory;
+            $data['subcategory_label'] = $subcategory !== '' ? $subLabels[$subcategory] : '';
+            $data['category_total'] = array_sum( $subCounts );
             foreach ( $data['apps'] as $index => $app )
             {
                 $data['apps'][$index]['state_rank'] = $app['has_update'] ? 0 : ( $app['installed'] !== '' ? 1 : 2 );
@@ -372,6 +405,7 @@ switch ( $page )
             }
             $data['category'] = $category;
             $data['label'] = $labels[$category];
+            $subParam = $subcategory !== '' ? '/(sub)/' . $subcategory : '';
             $sortSpec = array(
                 'columns' => array(
                     'app'       => array( 'field' => 'title', 'type' => 'text' ),
@@ -382,7 +416,7 @@ switch ( $page )
                     'listed'    => array( 'field' => 'listed_order', 'type' => 'number' ),
                 ),
                 'default' => 'listed', 'order' => 'asc', 'rows' => 'apps', 'paged' => true,
-                'base' => 'appstore/view/categories/(category)/' . $category . $viewParam,
+                'base' => 'appstore/view/categories/(category)/' . $category . $subParam . $viewParam,
             );
         }
         else

@@ -224,7 +224,7 @@ class expAppStoreCatalog
 
     /** The keys of an app summary (expAppStoreSource::summary()), what an extra entry keeps */
     const SUMMARY_KEYS = array( 'name', 'vendor', 'title', 'description', 'type', 'repository', 'url', 'downloads', 'monthly', 'favers',
-                                'abandoned', 'source', 'source_name', 'keywords', 'category', 'tint', 'latest', 'latest_time', 'downloads_text',
+                                'abandoned', 'source', 'source_name', 'keywords', 'category', 'subcategory', 'tint', 'latest', 'latest_time', 'downloads_text',
                                 'status', 'replaced_by', 'paid', 'price_text' );
 
     /**
@@ -246,7 +246,7 @@ class expAppStoreCatalog
             return array();
         }
         sort( $missing );
-        $key = sha1( implode( ',', $missing ) . '|' . expAppStore::mode() );
+        $key = sha1( implode( ',', $missing ) . '|' . expAppStore::mode() . '|' . serialize( expAppStore::categoryConfiguration() ) );
         $file = class_exists( 'eZSys' ) ? expAppStore::runDir() . '/approved-extras.json' : '';
         $cached = $file !== '' ? expAppStore::readJson( $file ) : null;
         if ( !$refresh && $cached && isset( $cached['key'], $cached['entries'] ) && $cached['key'] === $key )
@@ -292,7 +292,7 @@ class expAppStoreCatalog
         }
         $app = $extras[$name] + array( 'name' => $name, 'title' => expAppStore::title( $name ), 'description' => '', 'type' => '',
                                        'repository' => '', 'url' => '', 'downloads' => 0, 'monthly' => 0, 'favers' => 0, 'abandoned' => false,
-                                       'source' => '', 'source_name' => '', 'keywords' => array(), 'category' => '', 'tint' => 1,
+                                       'source' => '', 'source_name' => '', 'keywords' => array(), 'category' => '', 'subcategory' => '', 'tint' => 1,
                                        'latest' => '', 'latest_time' => 0, 'downloads_text' => '0', 'status' => '', 'replaced_by' => '' );
         return $app + array( 'daily' => 0, 'stars' => 0, 'forks' => 0, 'open_issues' => 0, 'dependents' => 0, 'created' => 0,
                              'homepage' => $app['url'], 'license' => array(), 'authors' => array(), 'support' => array(), 'php' => '',

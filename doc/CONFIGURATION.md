@@ -41,9 +41,21 @@ Copy the settings you change into `settings/override/appstore.ini.append.php`.
 
 ## [Featured], [Categories]
 
-`[Featured] Apps[]`: the banners of Discover. `[Categories] List[<id>]=<label>`, `Keywords[<id>]=<word;word>` (an
-app goes to the category whose words match its name, keywords and description best) and `TypeCategory[<type>]=<id>`
-for the rest.
+`[Featured] Apps[]`: the banners of Discover.
+
+`[Categories]`:
+
+| Setting | Meaning |
+| --- | --- |
+| `List[<id>]=<label>` | the categories, in the order of the Categories page; one without apps is not shown |
+| `SubcategoryList[<id>]=<label>` | the subcategories, the tabs of a category page (`appstore/view/categories/(category)/<id>/(sub)/<id>`) |
+| `SubcategoryOf[<sub id>]=<category id>` | the category each subcategory belongs to |
+| `Packages[<vendor/name>]=<sub id or category id>` | where an app is listed, by name; wins over the keywords |
+| `Keywords[<id>]=<word;word>` | for an app `Packages[]` does not place: the category whose words match its name, keywords and description best |
+| `TypeCategory[<type>]=<id>` | for the rest, by Composer type |
+
+The shipped taxonomy (twelve categories, 26 subcategories) and `Packages[]` are written together with
+`[DisplayRules] ApprovedPackages[]` from the official status list, so every listed app has its place.
 
 ## [Curated]
 
