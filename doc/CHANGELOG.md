@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.6 (2026-12-04)
+
+- Updated: `[DisplayRules] ApprovedPackages[]` is the App Store list of the official status list, approved by the
+  owner on 2026-12-03: 198 packages (196 with the list, then ezcurlgateway and exp_static_html_imports), with
+  `PackageStatus[]` for each one. It replaces the interim list of eleven; expmcp stays on it.
+- Updated: sevenx_smarty is installed by default (owner, 2026-12-03) and is on `DefaultInstalledPackages[]`.
+- Updated: `[Categories]` is the store's new taxonomy: twelve categories (Content and editing, Layout and design, Media
+  and files, Search and SEO, Commerce and payments, Communication and community, Forms and surveys, Import, export
+  and integration, Users, security and privacy, Performance and caching, Administration and developer tools,
+  Languages and multisite) with 26 subcategories.
+- Added: `[Categories] Packages[<vendor/name>]` places an app by name in a subcategory (`SubcategoryList[]`,
+  `SubcategoryOf[]`) or a category; the keywords decide only for an app the list does not place. A category page has
+  a tab per subcategory (`(sub)/<id>`), and an app's page names its subcategory in the path and the category badge.
+  The cached catalogue and the approved extras are rebuilt when the placement changes.
+- Updated: the stores' answers about an app ([Market] Stores: the offers on an app page, the entry of a paid app such as
+  expmcp) are kept like the sources' answers: a page request never waits for a store when an answer is kept, however
+  old, and the refresh timer asks the stores for every listed and approved app, so an app page is fast on its first view.
+- Updated: the shipped-metadata test accepts the status of extension.xml as label or value (1.1.5 writes `supported`).
+
+## 1.1.5 (2026-12-03)
+
+- Updated: the official status Supported in ezinfo.php, extension.xml and composer.json, a status line in the README
+  and a workflow that lints the PHP files on PHP 8.0 to 8.5.
+
 ## 1.1.4 (2026-12-03)
 
 - Updated: the refresh (the timer, bin/php/appstore.php refresh) fetches the page of every app the store lists, not
