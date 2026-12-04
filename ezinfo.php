@@ -11,7 +11,7 @@ class exp_app_storeInfo
     {
         return array(
             'Name' => "Exponential App Store",
-            'Version' => "1.1.6",
+            'Version' => "1.1.7",
             'Official status' => "Supported",
             'Copyright' => "Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.",
             'License' => "GNU General Public License v2.0 (or any later version)",

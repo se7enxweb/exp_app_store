@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.7 (2026-12-04)
+
+- Updated: an app's page takes its versions and type (with its license, keywords, installer name and latest release)
+  from the Composer v2 metadata (`p2/<name>.json`), as the catalogue does. Packagist's CDN keeps `/packages/<name>.json`
+  for 12 hours, so a package registered a moment before had no type there and its page was refused as hidden
+  although the store listed it. That answer now gives only the counters and the dev branches.
+
 ## 1.1.6 (2026-12-04)
 
 - Updated: `[DisplayRules] ApprovedPackages[]` is the App Store list of the official status list, approved by the
