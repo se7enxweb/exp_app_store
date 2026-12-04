@@ -180,12 +180,20 @@ class expAppStorePackagistSource extends expAppStoreSource
         {
             return null;
         }
+        // the counters (downloads, favers, stars) come from /packages/<name>.json; its versions and type do not: that
+        // answer is held by Packagist's CDN for 12 hours (s-maxage=43200), so a package registered a moment before is
+        // served there without a type or a version until the copy expires, and its page was refused as hidden. The
+        // tagged versions and everything read from them (type, license, installer name, latest) come from the
+        // Composer v2 metadata (p2/<name>.json), the answer the catalogue and Updates already read, updated with
+        // every crawl
         $data = expAppStoreHttp::json( $this->url() . '/packages/' . $name . '.json', 'package', array(), $refresh );
-        if ( !isset( $data['package'] ) || !is_array( $data['package'] ) )
+        $package = isset( $data['package'] ) && is_array( $data['package'] ) ? $data['package'] : null;
+        $tagged = $this->versions( $name, $refresh );
+        if ( !$package && !$tagged )
         {
             return null;
         }
-        return self::detailFromPackage( $this, $data['package'] );
+        return self::detailFromPackage( $this, $package ? $package : array( 'name' => $name ), $tagged ? $tagged : null );
     }
 
     /**
@@ -318,17 +326,33 @@ class expAppStorePackagistSource extends expAppStoreSource
     }
 
     /**
-     * The detail of an app from Packagist's /packages/<name>.json "package" object.
+     * The repository address of a version (its source URL without .git), for a package Packagist's detail does not
+     * answer yet.
      */
-    public static function detailFromPackage( expAppStoreSource $source, array $package )
+    public static function repositoryOf( array $version )
+    {
+        $url = isset( $version['source_url'] ) ? (string)$version['source_url'] : '';
+        return preg_replace( '/\.git$/', '', $url );
+    }
+
+    /**
+     * The detail of an app from Packagist's /packages/<name>.json "package" object. $tagged: the tagged versions from
+     * the Composer v2 metadata (versions()); when given, they replace the object's tagged versions (its dev branches
+     * are kept), and the type is the newest release's.
+     */
+    public static function detailFromPackage( expAppStoreSource $source, array $package, array $tagged = null )
     {
         $versions = array();
         foreach ( isset( $package['versions'] ) && is_array( $package['versions'] ) ? $package['versions'] : array() as $v )
         {
-            if ( is_array( $v ) )
+            if ( is_array( $v ) && ( $tagged === null || strpos( isset( $v['version'] ) ? (string)$v['version'] : '', 'dev-' ) === 0 ) )
             {
                 $versions[] = self::versionRow( $v );
             }
+        }
+        if ( $tagged !== null )
+        {
+            $versions = array_merge( $versions, $tagged );
         }
         usort( $versions, function ( $a, $b ) { return $b['time'] - $a['time']; } );
         $latest = expAppStore::newestStable( array_map( function ( $v ) { return $v['version']; }, $versions ) );
@@ -346,9 +370,12 @@ class expAppStorePackagistSource extends expAppStoreSource
 
         $app = $source->summary( array(
             'name'        => $package['name'],
-            'description' => isset( $package['description'] ) ? $package['description'] : '',
-            'type'        => isset( $package['type'] ) ? $package['type'] : '',
-            'repository'  => isset( $package['repository'] ) ? $package['repository'] : '',
+            'description' => isset( $package['description'] ) && (string)$package['description'] !== ''
+                ? $package['description'] : ( isset( $show['description'] ) ? $show['description'] : '' ),
+            'type'        => $tagged !== null && isset( $show['type'] ) && $show['type'] !== ''
+                ? $show['type'] : ( isset( $package['type'] ) ? $package['type'] : '' ),
+            'repository'  => isset( $package['repository'] ) && (string)$package['repository'] !== ''
+                ? $package['repository'] : self::repositoryOf( $show ),
             'url'         => $source->url() . '/packages/' . strtolower( $package['name'] ),
             'downloads'   => isset( $downloads['total'] ) ? $downloads['total'] : 0,
             'monthly'     => isset( $downloads['monthly'] ) ? $downloads['monthly'] : 0,

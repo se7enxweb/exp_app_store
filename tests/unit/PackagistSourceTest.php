@@ -85,9 +85,29 @@ class PackagistSourceTest extends PHPUnit\Framework\TestCase
         {
             return json_encode( array( 'minified' => 'composer/2.0', 'packages' => array( 'acme/shield' => array(
                 array( 'name' => 'acme/shield', 'version' => 'v1.0.10', 'time' => '2026-11-01T00:00:00+00:00', 'description' => 'A request shield',
+                       'type' => 'ezpublish-legacy-extension', 'license' => array( 'GPL-2.0-or-later' ), 'keywords' => array( 'security' ),
+                       'extra' => array( 'installer-name' => 'shield' ),
                        'require' => array( 'php' => '>=7.4' ), 'source' => array( 'url' => 'https://github.com/acme/shield.git', 'reference' => 'abc', 'type' => 'git' ) ),
                 array( 'version' => 'v1.0.9', 'time' => '2026-10-01T00:00:00+00:00', 'description' => '__unset' ),
                 array( 'version' => '2.0.0-beta1', 'time' => '2026-11-20T00:00:00+00:00' ),
+            ) ) ) );
+        }
+        // a package registered a moment ago: Packagist's CDN still holds its detail from before the first crawl (no
+        // type, no version) while p2 already has the release; acme/fresh has no detail at all yet
+        if ( strpos( $url, '/packages/acme/new.json' ) !== false )
+        {
+            return json_encode( array( 'package' => array( 'name' => 'acme/new', 'description' => '', 'type' => null,
+                'repository' => 'https://github.com/acme/new', 'time' => '2026-12-04T10:04:52+00:00', 'versions' => array(),
+                'downloads' => array( 'total' => 0, 'monthly' => 0, 'daily' => 0 ), 'favers' => 0 ) ) );
+        }
+        if ( strpos( $url, '/p2/acme/new.json' ) !== false || strpos( $url, '/p2/acme/fresh.json' ) !== false )
+        {
+            $n = strpos( $url, 'fresh' ) !== false ? 'acme/fresh' : 'acme/new';
+            return json_encode( array( 'minified' => 'composer/2.0', 'packages' => array( $n => array(
+                array( 'name' => $n, 'version' => '1.2', 'time' => '2026-12-04T10:04:00+00:00', 'description' => 'A new app',
+                       'type' => 'exponential-extension', 'license' => array( 'GPL-2.0' ),
+                       'source' => array( 'url' => 'https://github.com/' . $n . '.git', 'reference' => 'def', 'type' => 'git' ) ),
+                array( 'version' => '1.1', 'time' => '2026-12-03T10:00:00+00:00', 'type' => 'ezpublish-legacy-extension' ),
             ) ) ) );
         }
         return false;
@@ -124,6 +144,31 @@ class PackagistSourceTest extends PHPUnit\Framework\TestCase
         $this->assertSame( array( 'GPL-2.0-or-later' ), $app['license'] );
         $this->assertSame( array( 'v1.0.10', 'v1.0.9' ), array_map( function ( $v ) { return $v['version']; }, $app['stable_versions'] ) );
         $this->assertNull( $this->source()->app( '../../etc' ) );
+    }
+
+    public function testDetailTakesTypeAndVersionsFromP2WhenTheCachedDetailIsStale()
+    {
+        // the cached /packages/<name>.json of a new package has no type and no version; p2 has the release
+        $app = $this->source()->app( 'acme/new' );
+        $this->assertSame( 'exponential-extension', $app['type'], 'the newest release\'s type, not the stale detail\'s' );
+        $this->assertSame( '1.2', $app['latest'] );
+        $this->assertSame( array( '1.2', '1.1' ), array_map( function ( $v ) { return $v['version']; }, $app['stable_versions'] ) );
+        $this->assertSame( 'A new app', $app['description'] );
+        $this->assertSame( array( 'GPL-2.0' ), $app['license'] );
+        $this->assertSame( 'https://github.com/acme/new', $app['repository'] );
+
+        // no detail at all yet: the page is built from p2 alone
+        $fresh = $this->source()->app( 'acme/fresh' );
+        $this->assertSame( 'exponential-extension', $fresh['type'] );
+        $this->assertSame( 'https://github.com/acme/fresh', $fresh['repository'] );
+        $this->assertNull( $this->source()->app( 'acme/nothing' ), 'neither answer: no app' );
+    }
+
+    public function testDetailKeepsTheDevBranchesOfTheDetail()
+    {
+        $versions = array_map( function ( $v ) { return $v['version']; }, $this->source()->app( 'acme/shield' )['versions'] );
+        $this->assertContains( 'dev-main', $versions );
+        $this->assertContains( '2.0.0-beta1', $versions, 'the tagged versions are p2\'s' );
     }
 
     public function testMinifiedMetadata()
