@@ -171,34 +171,28 @@ The way into the store (owner, 2026-12-03):
 The requests are kept in the market's event record (`expmkt_event`, types `listing_request` and `listing_step`), with no
 table of their own.
 
-## The list in force with 1.1.1
+## The list in force with 1.1.6
 
-`RequireApproval=enabled`, and on `ApprovedPackages[]`, as the owner set it on 2026-12-03 for today, until the owner
-approves the finished official status list (about 50 packages):
+`RequireApproval=enabled`, and on `ApprovedPackages[]`, the App Store list of the Exponential official status list,
+approved by the owner on 2026-12-03: 198 packages (196 approved with the list, then ezcurlgateway and
+exp_static_html_imports the same day). Eight are Officially Supported (sevenx_valkey_cache, sevenx_valkey,
+ticketsystem, ezpm, ezfind, cjw-bootstrap5, exp_static_html_imports and the paid app expmcp, sold by both stores);
+the others are Officially Approved. `PackageStatus[]` names the status of each one, so an older release that states
+none still sorts and shows its badge right.
 
-| Package | Label |
-| --- | --- |
-| se7enxweb/sevenx_payment_stripe | Supported |
-| se7enxweb/sevenx_paypal | Supported |
-| se7enxweb/ezauthorize | Approved |
-| se7enxweb/sevenx_valkey_cache | Supported |
-| se7enxweb/sevenx_valkey | Supported |
-| se7enxweb/ticketsystem | Supported |
-| se7enxweb/ezpm | Supported |
-| se7enxweb/adminaid | Approved |
-| se7enxweb/bcurlaliaswithdash | Approved |
-| se7enxweb/cjw-bootstrap5 | Supported |
-| se7enxweb/expmcp | paid app, sold by both stores |
+Every entry is of type exponential-extension and none is installed by default in Exponential 6.0.15: the list is
+checked against `DefaultInstalledPackages[]` when it is written, and the unit tests check it again. Component libraries
+(Zeta Components and expcomponents) and platform bundles are never on it. A package of the list that is not on
+Packagist yet shows once its first release is there. A package that an installation requires through its own
+composer.json is also hidden there by `HideKernelRequirements`.
 
-All eleven are of type exponential-extension, none is installed by default in Exponential 6.0.15, and none is on an
-exclude list. Until each one states its own status, `PackageStatus[]` carries its label. exp_app_store, ezupdate and
-git_manager are installed by default and are therefore not on the list. A package that an installation requires
-through its own composer.json is also hidden there by `HideKernelRequirements` (on a site that requires
-sevenx_payment_stripe itself, it does not show in that site's admin).
+The list and the categories (`[Categories]`, below in CONFIGURATION.md) are written from the official status list's
+data (`approved_packages.txt`, `statuses.json`, section 13 of the list) by one script, so a change of the list is one
+run and one release.
 
 ## A long allow list
 
-The list is meant to grow to about 250 packages. The pages stay fast with that many:
+The list holds about 200 packages and is meant to grow to about 250. The pages stay fast with that many:
 
 - the catalogue is built from the sources once and kept in `<var>/appstore/catalogue.json` until the next refresh; the
   rules filter it in memory once per request;

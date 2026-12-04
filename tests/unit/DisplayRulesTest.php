@@ -359,7 +359,8 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
         $json = json_decode( (string)file_get_contents( dirname( __DIR__, 2 ) . '/composer.json' ), true );
         $this->assertSame( 'exponential-extension', $json['type'] );
         $this->assertSame( 'supported', $json['extra']['exponential']['status'] );
-        $this->assertMatchesRegularExpression( '#<status>Supported</status>#', (string)file_get_contents( dirname( __DIR__, 2 ) . '/extension.xml' ) );
+        // the label (Supported) or the value (supported): the about page reads either
+        $this->assertMatchesRegularExpression( '#<status>supported</status>#i', (string)file_get_contents( dirname( __DIR__, 2 ) . '/extension.xml' ) );
     }
 
     public function testTheSourcesReadTypeAndStatusFromMetadata()
@@ -405,12 +406,41 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
         $ini = (string)file_get_contents( dirname( __DIR__, 2 ) . '/settings/appstore.ini.append.php' );
         preg_match_all( '/^ApprovedPackages\[\]=(.+)$/m', $ini, $approved );
         preg_match_all( '/^DefaultInstalledPackages\[\]=(.+)$/m', $ini, $defaults );
-        $this->assertCount( 11, $approved[1] );
-        $this->assertContains( 'se7enxweb/expmcp', $approved[1] );
+        // the owner-approved list of 2026-12-03 (196 packages, then ezcurlgateway and exp_static_html_imports)
+        $this->assertGreaterThanOrEqual( 198, count( $approved[1] ) );
+        $this->assertSame( count( $approved[1] ), count( array_unique( $approved[1] ) ) );
+        foreach ( array( 'se7enxweb/expmcp', 'se7enxweb/ezcurlgateway', 'se7enxweb/exp_static_html_imports', 'se7enxweb/ezfind' ) as $name )
+        {
+            $this->assertContains( $name, $approved[1], $name );
+        }
         $this->assertSame( array(), array_values( array_intersect( $approved[1], $defaults[1] ) ) );
-        foreach ( array( 'se7enxweb/exp_app_store', 'se7enxweb/ezupdate', 'se7enxweb/git_manager', 'se7enxweb/expcomponents-base' ) as $name )
+        foreach ( array( 'se7enxweb/exp_app_store', 'se7enxweb/ezupdate', 'se7enxweb/git_manager', 'se7enxweb/expcomponents-base',
+                         'se7enxweb/sevenx_smarty' ) as $name )
         {
             $this->assertContains( $name, $defaults[1], $name );
+        }
+        // no component library and no platform bundle on the list
+        foreach ( $approved[1] as $name )
+        {
+            $this->assertDoesNotMatchRegularExpression( '#^(zetacomponents/|se7enxweb/(ezc-|expcomponents)|se7enxweb/exponential-platform)#', $name );
+            $this->assertDoesNotMatchRegularExpression( '#-bundle$#', $name );
+        }
+        // every listed app is placed in a subcategory of a listed category
+        preg_match( '/^\[Categories\]\n(.*?)\n\[/ms', $ini, $categories );
+        preg_match_all( '/^List\[([a-z-]+)\]=/m', $categories[1], $list );
+        preg_match_all( '/^SubcategoryOf\[([a-z-]+)\]=([a-z-]+)$/m', $categories[1], $parents );
+        preg_match_all( '/^SubcategoryList\[([a-z-]+)\]=/m', $categories[1], $subLabels );
+        preg_match_all( '/^Packages\[([^\]]+)\]=([a-z-]+)$/m', $categories[1], $placed );
+        $parentOf = array_combine( $parents[1], $parents[2] );
+        $this->assertSame( $subLabels[1], $parents[1] );
+        foreach ( $parentOf as $sub => $top )
+        {
+            $this->assertContains( $top, $list[1], $sub );
+        }
+        $this->assertSame( array(), array_values( array_diff( $approved[1], $placed[1] ) ) );
+        foreach ( $placed[2] as $index => $sub )
+        {
+            $this->assertArrayHasKey( $sub, $parentOf, $placed[1][$index] );
         }
         // one type on every surface
         preg_match( '/\[Source_packagist\](.*?)\n\[/s', $ini, $source );
