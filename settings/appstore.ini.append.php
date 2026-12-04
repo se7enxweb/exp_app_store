@@ -359,6 +359,7 @@ DefaultInstalledPackages[]=se7enxweb/ngclasslist
 DefaultInstalledPackages[]=se7enxweb/owsimpleoperator
 DefaultInstalledPackages[]=se7enxweb/powercontent
 DefaultInstalledPackages[]=se7enxweb/recaptcha
+DefaultInstalledPackages[]=se7enxweb/sevenx_smarty
 DefaultInstalledPackages[]=se7enxweb/sevenx_themes_simple
 DefaultInstalledPackages[]=se7enxweb/swark
 DefaultInstalledPackages[]=se7enxweb/tron
