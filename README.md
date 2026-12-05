@@ -48,6 +48,8 @@ Administrator role the policies `appstore/*`. The details, the refresh timer and
 - [doc/SOURCES.md](doc/SOURCES.md): the sources and how to add one
 - [doc/COMMAND_LINE.md](doc/COMMAND_LINE.md): bin/php/appstore.php
 - [doc/ARCHITECTURE.md](doc/ARCHITECTURE.md): the classes, views and templates
+- [doc/app-store-api.md](doc/app-store-api.md): the App Store API (catalogue, app, purchases, masked license keys, runs) over REST
+  and GraphQL (German: [doc/ger-de/app-store-api.md](doc/ger-de/app-store-api.md))
 - [doc/CHANGELOG.md](doc/CHANGELOG.md)
 
 ## License

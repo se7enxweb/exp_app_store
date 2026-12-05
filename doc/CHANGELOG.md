@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.8 (2026-12-05)
+
+- Added: The feature set `appstore` of the Exponential API contract ([app-store-api.md](app-store-api.md), German
+  [ger-de/app-store-api.md](ger-de/app-store-api.md)), on a kernel with the operation catalogue: `appstore.categories`,
+  `appstore.catalogue` (words, category, official status, paid) and `appstore.app` (stable releases with their PHP
+  compatibility, license, offers) for everybody, through the display rules exactly like the store's pages;
+  `appstore.purchases` and `appstore.licenses` (masked, never the full key) for their buyer, every one for
+  `appstore/install`; `appstore.installStatus` (the runs, without their specification) for `appstore/install`.
+  What this site has installed is answered only to `appstore/read`. Read-only: buying and installing stay in the
+  administration. Registered in `settings/rest.ini.append.php`, off until a siteaccess sets
+  `[ApiOperationSettings] EnabledSetList[]=appstore`; on an older kernel nothing changes.
+- Updated: A claimed license records its buyer (`user_id` in `licenses.json`), so the API answers a buyer their own
+  purchases. Licenses claimed before keep no buyer and are seen with `appstore/install` only.
+
 ## 1.1.7 (2026-12-04)
 
 - Updated: an app's page takes its versions and type (with its license, keywords, installer name and latest release)

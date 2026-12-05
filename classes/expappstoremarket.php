@@ -294,7 +294,7 @@ class expAppStoreMarket
         return 'registry-' . trim( preg_replace( '/[^a-z0-9]+/', '-', strtolower( (string)$registry ) ), '-' );
     }
 
-    /** @return array package => array( registry, store, time ): the registry of every key this site claimed */
+    /** @return array package => array( registry, store, time, user_id ): the registry of every key this site claimed and who claimed it (user_id 0: before 1.1.8) */
     public static function registries()
     {
         $data = expAppStore::readJson( expAppStore::runDir() . '/licenses.json' );
@@ -304,7 +304,9 @@ class expAppStoreMarket
     protected static function rememberRegistry( $package, $registry, $storeId )
     {
         $data = self::registries();
-        $data[$package] = array( 'registry' => $registry, 'store' => $storeId, 'time' => time() );
+        // the buyer (1.1.8): the purchases and licenses of the API answer a buyer their own (doc/app-store-api.md)
+        $buyer = class_exists( 'eZUser', false ) ? (int)eZUser::currentUserID() : 0;
+        $data[$package] = array( 'registry' => $registry, 'store' => $storeId, 'time' => time(), 'user_id' => $buyer );
         expAppStore::writeJson( expAppStore::runDir() . '/licenses.json', $data );
     }
 
