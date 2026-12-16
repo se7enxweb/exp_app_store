@@ -51,11 +51,20 @@ RequestFetch=missing
 # a new type is a class extending expAppStoreSource, named in [SourceTypes].
 SourceList[]
 SourceList[]=packagist
+# apps for phones, desktops and the browser (share/client-apps.json): listed with their downloads, never installed
+SourceList[]=apps
 
 [SourceTypes]
 Types[]
 Types[packagist]=expAppStorePackagistSource
 Types[composer]=expAppStoreComposerRepositorySource
+Types[apps]=expAppStoreClientAppsSource
+
+[Source_apps]
+Type=apps
+Name=Exponential apps
+# a file of this extension, or an https address of the same JSON (doc/SOURCES.md, "Apps")
+Feed=share/client-apps.json
 
 [Source_packagist]
 Type=packagist
@@ -119,6 +128,7 @@ List[languages]=Languages and multisite
 List[extensions]=Other extensions
 List[libraries]=Libraries
 List[projects]=Projects and kernels
+List[apps]=Apps for phones, desktops and the web
 # Subcategory id=Label, and the category each one belongs to (the tabs of a category page: (sub)/<id>)
 SubcategoryList[]
 SubcategoryList[datatypes-and-fields]=Datatypes and fields
@@ -147,6 +157,7 @@ SubcategoryList[admin-tools]=Admin tools
 SubcategoryList[developer-and-cli]=Developer and CLI
 SubcategoryList[languages-and-translation]=Languages and translation
 SubcategoryList[multisite]=Multisite
+SubcategoryList[mobile-and-desktop-apps]=Mobile, desktop and web apps
 SubcategoryOf[]
 SubcategoryOf[datatypes-and-fields]=content
 SubcategoryOf[editors-and-online-editing]=content
@@ -174,8 +185,11 @@ SubcategoryOf[admin-tools]=developer
 SubcategoryOf[developer-and-cli]=developer
 SubcategoryOf[languages-and-translation]=languages
 SubcategoryOf[multisite]=languages
+SubcategoryOf[mobile-and-desktop-apps]=apps
 # vendor/name (lower case)=subcategory id: where each app of ApprovedPackages[] is listed
 Packages[]
+Packages[se7enxweb/exponential-app]=mobile-and-desktop-apps
+Packages[se7enxweb/exp_app_connect]=web-services-and-apis
 Packages[se7enxweb/accolorpicker]=datatypes-and-fields
 Packages[se7enxweb/changelog]=datatypes-and-fields
 Packages[se7enxweb/ezuniquedatatypes]=datatypes-and-fields
@@ -527,6 +541,8 @@ ApprovedPackages[]=se7enxweb/ezpm
 ApprovedPackages[]=se7enxweb/ezfind
 ApprovedPackages[]=se7enxweb/cjw-bootstrap5
 ApprovedPackages[]=se7enxweb/expmcp
+ApprovedPackages[]=se7enxweb/exponential-app
+ApprovedPackages[]=se7enxweb/exp_app_connect
 ApprovedPackages[]=se7enxweb/adminaid
 ApprovedPackages[]=se7enxweb/bcurlaliaswithdash
 ApprovedPackages[]=se7enxweb/ezsi
@@ -721,6 +737,9 @@ ApprovedPackages[]=se7enxweb/ezcurlgateway
 # enabled: the original extension type ezpublish-legacy-extension passes the type gate too. Default disabled: only
 # exponential-extension.
 AllowLegacyType=disabled
+# enabled (default): apps for phones, desktops and the browser (type exponential-client-app, source type apps) pass the
+# type gate; they are listed with their downloads and never installed into the site
+AllowClientApps=enabled
 # The official statuses (owner, 2026-12-03): Supported, Approved, Official Community Project (composer.json "community",
 # ezinfo.php 'Community Project') and Deprecated. The status gate lets through supported and approved. A Community
 # Project is published on Packagist and the registries but never shown in the stores; deprecated is shown nowhere, not

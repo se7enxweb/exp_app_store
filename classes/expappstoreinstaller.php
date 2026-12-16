@@ -34,6 +34,10 @@ class expAppStoreInstaller
         {
             return 'No source has ' . $spec['package'];
         }
+        if ( !empty( $app['client_app'] ) )
+        {
+            return $spec['package'] . ' is an app for phones, desktops and the browser, not an extension: get it from its page, it is never installed into the site';
+        }
         $row = self::installedRow( $spec['package'], $app );
         if ( $spec['action'] === 'install' && $row )
         {

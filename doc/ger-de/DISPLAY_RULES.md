@@ -86,7 +86,7 @@ Die erste Regel, die eine App ausblendet, wird als Grund genannt.
 | 3 | exclude-pattern | `ExcludePatterns[]` | Namen, die auf ein Glob-Muster oder einen regulären Ausdruck passen |
 | 4 | exclude-type | `ExcludeTypes[]` | diese Composer-Typen |
 | 5 | platform-bundle | `ShowPlatformBundles`, `PlatformBundleTypes[]`, `PlatformBundlePatterns[]` | Bundles von eZ Platform, Ibexa und Exponential Platform (Typen symfony-bundle, ezplatform-bundle, ibexa-bundle; Namen wie se7enxweb/exponential-platform*, */*-bundle, ezsystems/*, ibexa/*, netgen/*-bundle): derzeit nicht angeboten |
-| 6 | type | `AllowLegacyType` | jeden Typ außer `exponential-extension` (und `ezpublish-legacy-extension`, wenn `AllowLegacyType=enabled`) |
+| 6 | type | `AllowLegacyType`, `AllowClientApps` | jeden Typ außer `exponential-extension` (und `ezpublish-legacy-extension`, wenn `AllowLegacyType=enabled`, und `exponential-client-app`, solange `AllowClientApps=enabled`) |
 | 7 | status | `AllowedStatuses[]`, `PackageStatus[]`, `ReplacedBy[]`, `ApprovedImpliesStatus` | einen anderen Status als Supported oder Approved, oder gar keinen. Deprecated immer |
 | 8 | approval | `RequireApproval`, `ApprovedPackages[]` | mit `RequireApproval=enabled` alles, was nicht auf der Freigabeliste steht |
 
@@ -223,6 +223,7 @@ Alle stehen in `appstore.ini [DisplayRules]`. Die ausgelieferte Datei erklärt j
 | `RequireApproval` | enabled | nur `ApprovedPackages[]` |
 | `ApprovedPackages[]` | die elf oben | die Freigabeliste (nur der Eigentümer ändert sie) |
 | `AllowLegacyType` | disabled | `ezpublish-legacy-extension` durch die Typprüfung lassen (Eigentümer: nie; neu veröffentlichen) |
+| `AllowClientApps` | enabled | Apps für Smartphone, Desktop und Browser (`exponential-client-app`, Quelltyp `apps`) durch die Typprüfung lassen. Sie werden mit ihren Downloads gelistet und nie installiert. |
 | `AllowedStatuses[]` | supported, approved | deprecated ist nie erlaubt |
 | `ShowCommunity` | disabled | Official Community Projects durch die Statusprüfung lassen |
 | `PackageStatus[<name>]` | die Kennzeichnungen der zehn, exp_app_store und exp_app_market | die eigene Statusliste des Stores |

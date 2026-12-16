@@ -15,6 +15,7 @@ foreach ( array(
     'expAppStoreSource'                   => 'expappstoresource.php',
     'expAppStorePackagistSource'          => 'expappstorepackagistsource.php',
     'expAppStoreComposerRepositorySource' => 'expappstorecomposerrepositorysource.php',
+    'expAppStoreClientAppsSource'         => 'expappstoreclientappssource.php',
     'expAppStoreGitHub'                   => 'expappstoregithub.php',
     'expAppStoreSources'                  => 'expappstoresources.php',
     'expAppStoreLibrary'                  => 'expappstorelibrary.php',

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Added: Apps for phones, desktops and the browser. The source type `apps` (`expAppStoreClientAppsSource`) reads them
+  from a JSON feed (`share/client-apps.json`). It lists the Exponential App with a download per platform (Android,
+  macOS, Windows, Linux, the web) in the new category "Apps for phones, desktops and the web". Their page shows
+  "Get the app" instead of Install, and the installer refuses them. `[DisplayRules] AllowClientApps` (enabled)
+  lets the type `exponential-client-app` through the type gate. See [SOURCES.md](SOURCES.md), "Apps".
+- Added: `se7enxweb/exp_app_connect` on the approved list, in Data > Web services and APIs. It is the extension that
+  prepares a site for the app.
+
 ## 1.1.8 (2026-12-05)
 
 - Added: The feature set `appstore` of the Exponential API contract ([app-store-api.md](app-store-api.md), German
