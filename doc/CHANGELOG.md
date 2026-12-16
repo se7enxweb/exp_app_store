@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.9 (2026-12-16)
 
 - Added: Apps for phones, desktops and the browser. The source type `apps` (`expAppStoreClientAppsSource`) reads them
   from a JSON feed (`share/client-apps.json`). It lists the Exponential App with a download per platform (Android,
