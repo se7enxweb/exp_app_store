@@ -133,6 +133,25 @@
 
 <aside class="a4-appstore-detail-side">
     {include uri='design:appstore/parts/market.tpl' offers=$data.market license=$data.license package=$as_app.name can_buy=$can_buy}
+    {if and( is_set( $as_app.client_app ), $as_app.client_app )}
+    {* an app for phones, desktops and the browser (source type apps): its downloads, never an Install button *}
+    <section class="a4-card a4-appstore-action" aria-labelledby="app-get">
+        <div class="a4-card-head"><h2 class="a4-card-title" id="app-get">{'Get the app'|i18n( 'extension/exp_app_store' )}</h2></div>
+        <div class="a4-card-body">
+            <p class="a4-muted">{'This is an app for phones, desktops and the browser. It works with this site and is not installed into it.'|i18n( 'extension/exp_app_store' )}</p>
+            {if $as_app.platforms|count}
+            <ul class="a4-appstore-platforms">
+            {foreach $as_app.platforms as $as_platform}
+                <li><a class="a4-btn" href="{$as_platform.url|wash}" target="_blank" rel="noopener noreferrer">{$as_platform.label|wash}</a>{if $as_platform.note} <span class="a4-muted">{$as_platform.note|wash}</span>{/if}</li>
+            {/foreach}
+            </ul>
+            {else}
+            <p class="a4-muted">{'No download is published yet.'|i18n( 'extension/exp_app_store' )}</p>
+            {/if}
+            {if $as_app.latest}<p class="a4-muted">{'Newest release'|i18n( 'extension/exp_app_store' )} <code class="a4-appstore-mono">{$as_app.latest|wash}</code></p>{/if}
+        </div>
+    </section>
+    {else}
     <section class="a4-card a4-appstore-action" aria-labelledby="app-install">
         <div class="a4-card-head"><h2 class="a4-card-title" id="app-install">{if $as_row}{'On this site'|i18n( 'extension/exp_app_store' )}{else}{'Install'|i18n( 'extension/exp_app_store' )}{/if}</h2></div>
         <div class="a4-card-body">
@@ -179,6 +198,7 @@
             {/if}
         </div>
     </section>
+    {/if}
 
     <section class="a4-card" aria-labelledby="app-info">
         <div class="a4-card-head"><h2 class="a4-card-title" id="app-info">{'Information'|i18n( 'extension/exp_app_store' )}</h2></div>

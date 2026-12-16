@@ -83,7 +83,7 @@ The first rule that hides an app is the reason given for it.
 | 3 | exclude-pattern | `ExcludePatterns[]` | names that match a glob or a regular expression |
 | 4 | exclude-type | `ExcludeTypes[]` | these Composer types |
 | 5 | platform-bundle | `ShowPlatformBundles`, `PlatformBundleTypes[]`, `PlatformBundlePatterns[]` | eZ Platform, Ibexa and Exponential Platform bundles (types symfony-bundle, ezplatform-bundle, ibexa-bundle; names such as se7enxweb/exponential-platform*, */*-bundle, ezsystems/*, ibexa/*, netgen/*-bundle): not offered at this time |
-| 6 | type | `AllowLegacyType` | every type except `exponential-extension` (and `ezpublish-legacy-extension` when `AllowLegacyType=enabled`) |
+| 6 | type | `AllowLegacyType`, `AllowClientApps` | every type except `exponential-extension` (and `ezpublish-legacy-extension` when `AllowLegacyType=enabled`, `exponential-client-app` while `AllowClientApps=enabled`) |
 | 7 | status | `AllowedStatuses[]`, `PackageStatus[]`, `ReplacedBy[]`, `ApprovedImpliesStatus` | a status other than Supported or Approved, or no status at all. Deprecated always |
 | 8 | approval | `RequireApproval`, `ApprovedPackages[]` | with `RequireApproval=enabled`, everything not on the allow list |
 
@@ -213,6 +213,7 @@ All of them are in `appstore.ini [DisplayRules]`. The shipped file explains each
 | `RequireApproval` | enabled | only `ApprovedPackages[]` |
 | `ApprovedPackages[]` | the eleven above | the allow list (only the owner changes it) |
 | `AllowLegacyType` | disabled | let `ezpublish-legacy-extension` through the type gate (owner: never; re-release instead) |
+| `AllowClientApps` | enabled | let apps for phones, desktops and the browser (`exponential-client-app`, source type `apps`) through the type gate. They are listed with their downloads and never installed. |
 | `AllowedStatuses[]` | supported, approved | deprecated can never be allowed |
 | `ShowCommunity` | disabled | let Official Community Projects through the status gate |
 | `PackageStatus[<name>]` | the labels of the ten, exp_app_store and exp_app_market | the store's own status list |

@@ -26,7 +26,7 @@
  *                      on vendor/name
  *   exclude-type       ExcludeTypes[]: these Composer types never show
  *   type               the Composer type must be exponential-extension (ezpublish-legacy-extension too when
- *                      AllowLegacyType=enabled)
+ *                      AllowLegacyType=enabled, exponential-client-app too while AllowClientApps=enabled)
  *   status             the official status must be one of AllowedStatuses[] (supported, approved); deprecated
  *                      never shows here
  *   approval           RequireApproval=enabled: the name must be on ApprovedPackages[] (combined mode: and not be
@@ -133,6 +133,11 @@ class expAppStoreDisplayRules
         if ( self::flag( 'AllowLegacyType', 'disabled' ) )
         {
             $types[] = 'ezpublish-legacy-extension';
+        }
+        // apps for phones, desktops and the browser (the source type apps): listed, never installed
+        if ( self::flag( 'AllowClientApps', 'enabled' ) )
+        {
+            $types[] = 'exponential-client-app';
         }
         return $types;
     }
