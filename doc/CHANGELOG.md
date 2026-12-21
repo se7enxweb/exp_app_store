@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.10 (2026-12-20)
+
+- Removed: `se7enxweb/sevenx_smarty` from `[DisplayRules] DefaultInstalledPackages[]`. Smarty templates are a kernel
+  feature of Exponential (`lib/smarty` with `smarty/smarty`), and the kernel no longer requires or activates the
+  sevenx_smarty extension, so the store no longer treats it as installed by default.
+
 ## 1.1.9 (2026-12-16)
 
 - Added: Apps for phones, desktops and the browser. The source type `apps` (`expAppStoreClientAppsSource`) reads them
