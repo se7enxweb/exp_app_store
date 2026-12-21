@@ -414,11 +414,12 @@ class DisplayRulesTest extends PHPUnit\Framework\TestCase
             $this->assertContains( $name, $approved[1], $name );
         }
         $this->assertSame( array(), array_values( array_intersect( $approved[1], $defaults[1] ) ) );
-        foreach ( array( 'se7enxweb/exp_app_store', 'se7enxweb/ezupdate', 'se7enxweb/git_manager', 'se7enxweb/expcomponents-base',
-                         'se7enxweb/sevenx_smarty' ) as $name )
+        foreach ( array( 'se7enxweb/exp_app_store', 'se7enxweb/ezupdate', 'se7enxweb/git_manager', 'se7enxweb/expcomponents-base' ) as $name )
         {
             $this->assertContains( $name, $defaults[1], $name );
         }
+        // Smarty is a kernel feature (lib/smarty); the kernel no longer installs sevenx_smarty by default.
+        $this->assertNotContains( 'se7enxweb/sevenx_smarty', $defaults[1] );
         // no component library and no platform bundle on the list
         foreach ( $approved[1] as $name )
         {
