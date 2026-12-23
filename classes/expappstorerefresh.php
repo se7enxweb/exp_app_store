@@ -52,6 +52,7 @@ class expAppStoreRefresh
             expAppStoreCatalog::reset();
             $names = array_merge( $names, array_keys( expAppStoreDisplayRules::filter( $catalogue ) ) );
         }
+        $github = array();
         foreach ( array_unique( $names ) as $name )
         {
             if ( !isset( $catalogue[$name] ) )
@@ -62,13 +63,16 @@ class expAppStoreRefresh
             if ( $app )
             {
                 $report['details']++;
-                if ( $app['latest'] !== '' )
+                if ( $app['latest'] !== '' && expAppStoreGitHub::releasesUrl( $app['repository'] ) !== '' )
                 {
-                    expAppStoreGitHub::releases( $app['repository'], true );
+                    $github[] = $app['repository'];
                 }
             }
         }
         $tell( sprintf( 'app pages: %d', $report['details'] ) );
+        $report['releases'] = self::releases( array_values( array_unique( $github ) ) );
+        $tell( sprintf( 'GitHub releases: %d asked, %d left for the next refresh%s', $report['releases']['asked'], $report['releases']['left'],
+                        $report['releases']['limited'] ? ' (' . $report['releases']['limited'] . ')' : '' ) );
         // what the stores sell of every listed app, and of every approved one (a paid app no source lists): an app
         // page shows the stores' offers, and a page request never waits for a store when an answer is kept
         if ( class_exists( 'expAppStoreMarket' ) && expAppStoreMarket::enabled() )
@@ -96,6 +100,41 @@ class expAppStoreRefresh
             $tell( sprintf( 'curated entries: %d', count( expAppStoreCurated::all() ) ) );
         }
         return $report;
+    }
+
+    /**
+     * The GitHub releases of the repositories, the oldest answer (or the one never read) first, until GitHub's rate
+     * limit is met: without a token it allows 60 requests an hour, fewer than the store lists apps, so every refresh
+     * goes on where the last one stopped, and a limit met is never kept as "no releases".
+     *
+     * @return array asked, left (not asked: the limit holds), limited (the error of the limit, '' when not met)
+     */
+    public static function releases( array $repositories )
+    {
+        $order = array();
+        foreach ( $repositories as $index => $repository )
+        {
+            $order[] = array( expAppStoreHttp::cachedAt( expAppStoreGitHub::releasesUrl( $repository ) ), $index, $repository );
+        }
+        sort( $order );
+        $result = array( 'asked' => 0, 'left' => 0, 'limited' => '' );
+        foreach ( $order as $entry )
+        {
+            if ( $result['limited'] !== '' )
+            {
+                $result['left']++;
+                continue;
+            }
+            expAppStoreGitHub::releases( $entry[2], true );
+            if ( expAppStoreHttp::$limited )
+            {
+                $result['limited'] = (string)expAppStoreHttp::$error;
+                $result['left']++;
+                continue;
+            }
+            $result['asked']++;
+        }
+        return $result;
     }
 
     /**
