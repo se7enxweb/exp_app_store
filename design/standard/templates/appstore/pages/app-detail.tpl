@@ -108,6 +108,8 @@
             </li>
             {/foreach}
         </ol>
+        {elseif and( $data.github, $data.releases_error )}
+        <p class="a4-muted">{'The release notes could not be read from GitHub just now; the versions are listed below.'|i18n( 'extension/exp_app_store' )}</p>
         {elseif $data.github}
         <p class="a4-muted">{'The repository has no GitHub releases; the versions below are its tags.'|i18n( 'extension/exp_app_store' )}</p>
         {else}

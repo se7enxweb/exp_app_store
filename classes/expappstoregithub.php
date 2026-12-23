@@ -15,6 +15,12 @@
 class expAppStoreGitHub
 {
     /**
+     * @var string why the last releases() could not read the releases (a rate limit, a refusal, no answer); '' when
+     * it read them, even an empty list. An app page says "could not be read" for this, never "has no releases".
+     */
+    public static $error = '';
+
+    /**
      * owner/repo of a github.com repository address, '' for any other address.
      */
     public static function slug( $repository )
@@ -46,17 +52,30 @@ class expAppStoreGitHub
         return rtrim( (string)expAppStore::setting( 'GitHub', 'API', 'https://api.github.com' ), '/' );
     }
 
+    /** The API address of the releases of a repository, '' for a repository that is not on github.com */
+    public static function releasesUrl( $repository )
+    {
+        $slug = self::slug( $repository );
+        return $slug === '' ? '' : self::api() . '/repos/' . $slug . '/releases?per_page=20';
+    }
+
     /**
-     * The newest releases of a repository: list of hash tag, title, body, url, time, prerelease.
+     * The newest releases of a repository: list of hash tag, title, body, url, time, prerelease. An empty list with
+     * self::$error set when GitHub could not be read.
      */
     public static function releases( $repository, $refresh = false )
     {
-        $slug = self::slug( $repository );
-        if ( $slug === '' )
+        self::$error = '';
+        $url = self::releasesUrl( $repository );
+        if ( $url === '' )
         {
             return array();
         }
-        $data = expAppStoreHttp::json( self::api() . '/repos/' . $slug . '/releases?per_page=20', 'releases', self::headers(), $refresh );
+        $data = expAppStoreHttp::json( $url, 'releases', self::headers(), $refresh );
+        if ( !is_array( $data ) )
+        {
+            self::$error = expAppStoreHttp::$error !== null && expAppStoreHttp::$error !== '' ? (string)expAppStoreHttp::$error : 'No answer from GitHub';
+        }
         $releases = array();
         foreach ( is_array( $data ) ? $data : array() as $row )
         {

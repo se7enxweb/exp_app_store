@@ -174,6 +174,8 @@ switch ( $page )
             'app'       => $app,
             'row'       => $row,
             'releases'  => $releases,
+            // GitHub could not be read (a rate limit, no answer): the page says so instead of "no releases"
+            'releases_error' => $releases ? '' : expAppStoreGitHub::$error,
             'versions'  => array_slice( $app['stable_versions'], 0, 20 ),
             'runs'      => expAppStoreRun::fetchList( 10, $appName ),
             'methods'   => (array)expAppStore::setting( 'Install', 'Methods', array( 'composer' ) ),

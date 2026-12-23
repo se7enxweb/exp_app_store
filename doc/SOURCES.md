@@ -10,6 +10,11 @@ names its `Type`, and `[SourceTypes] Types[<type>]` the class.
 | `composer` | `expAppStoreComposerRepositorySource` | any Composer repository: `packages.json` with the packages inline (Satis) or `available-packages` plus `metadata-url` (Composer v2: Private Packagist, Repman, the packages.exponential.earth registry), with a bearer token from the secret store |
 
 Release notes come from the GitHub releases of a repository on github.com (`expAppStoreGitHub`).
+Without a token GitHub answers 60 requests an hour, fewer than the store lists apps. A rate-limited answer (403 with
+`X-RateLimit-Remaining: 0`, or 429) is never cached as "no releases": the older answer is kept, GitHub is not asked
+again until the limit resets, and the refresh asks the oldest answers first, so each refresh goes on where the last
+one stopped. A cached answer is asked again with its ETag; with a token GitHub does not count the 304. An app page whose release
+notes could not be read says so, and lists the versions as before.
 
 ## The shape of an answer
 
