@@ -529,10 +529,10 @@ RequireApproval=enabled
 # The owner-approved allow list (vendor/name, lower case): the App Store list of the official status list, approved by
 # the owner on 2026-12-03, with ezcurlgateway and exp_static_html_imports added by the owner the same day. Every entry
 # is an exponential-extension, Officially Supported or Approved, and not installed by default in Exponential 6.0.15.
-# The paid app se7enxweb/expmcp is on it: no public source lists it, so its entry comes from the stores' answer
-# ([Market] Stores). A package that is not on Packagist yet shows once its first release is there. Only the owner
-# approves a change of this list; new packages come through a listing request (exp_app_market market/listing), a
-# review, then the owner's approval. A site or siteaccess override of ApprovedPackages[] replaces it.
+# se7enxweb/expmcp is on it as a free app from Packagist, like the rest (public since 2026-12-23; it was a paid app
+# whose entry came from the stores' answer, [Market] Stores). A package that is not on Packagist yet shows once its
+# first release is there. Only the owner approves a change of this list; new packages come through a listing request
+# (exp_app_market market/listing), a review, then the owner's approval. A site or siteaccess override of ApprovedPackages[] replaces it.
 ApprovedPackages[]
 ApprovedPackages[]=se7enxweb/sevenx_valkey_cache
 ApprovedPackages[]=se7enxweb/sevenx_valkey

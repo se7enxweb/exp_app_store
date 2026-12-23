@@ -176,7 +176,7 @@ table of their own.
 `RequireApproval=enabled`, and on `ApprovedPackages[]`, the App Store list of the Exponential official status list,
 approved by the owner on 2026-12-03: 198 packages (196 approved with the list, then ezcurlgateway and
 exp_static_html_imports the same day). Eight are Officially Supported (sevenx_valkey_cache, sevenx_valkey,
-ticketsystem, ezpm, ezfind, cjw-bootstrap5, exp_static_html_imports and the paid app expmcp, sold by both stores);
+ticketsystem, ezpm, ezfind, cjw-bootstrap5, exp_static_html_imports and expmcp, free on Packagist since 2026-12-23);
 the others are Officially Approved. `PackageStatus[]` names the status of each one, so an older release that states
 none still sorts and shows its badge right.
 
