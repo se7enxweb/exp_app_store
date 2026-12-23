@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.11 (2026-12-23)
+
+- Fixed: An app page said "The repository has no GitHub releases" for apps that have them (se7enxweb/expmcp, with
+  releases up to 8.2.2). Without a token GitHub allows 60 requests an hour, the refresh asks for the releases of every
+  listed app, and GitHub's "rate limit exceeded" answer (403) was cached for the TTL as a refusal, which the page read
+  as an empty list. A rate-limited answer (403 with `X-RateLimit-Remaining: 0` or "rate limit exceeded", or 429) is
+  now never cached: the older answer is kept and the host is not asked again in the same run until its limit resets.
+  Refusals cached by 1.1.10 and earlier are asked again.
+- Fixed: When the release notes could not be read (a rate limit, no answer, a refusal), the app page says so instead
+  of "has no GitHub releases" (`expAppStoreGitHub::$error`, `releases_error` of the page's data).
+- Updated: The refresh asks GitHub for the releases the oldest answer first (never read first) and stops at the rate
+  limit, so every refresh goes on where the last one stopped; it reports how many it asked and how many are left.
+  A cached answer is asked again with its ETag (`If-None-Match`); with a token GitHub does not count a 304 against the limit.
+- Updated: The allow list comment names expmcp as a free app from Packagist.
+
 ## 1.1.10 (2026-12-20)
 
 - Removed: `se7enxweb/sevenx_smarty` from `[DisplayRules] DefaultInstalledPackages[]`. Smarty templates are a kernel
